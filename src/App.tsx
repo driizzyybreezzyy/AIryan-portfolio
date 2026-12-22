@@ -1,5 +1,6 @@
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
+import ShieldShowcase from "./components/ShieldShowcase";
 import Profile from "./components/Profile";
 import Career from "./components/Career";
 import Highlights from "./components/Highlights";
@@ -36,6 +37,7 @@ export default function App() {
 
       <main id="main">
         <Hero />
+        <ShieldShowcase />
         <PitchTicker />
         <Profile />
         <Career />
