@@ -23,12 +23,27 @@ import { useThrowable } from "../hooks/useThrowable";
    every phone and laptop from millisecond 0. */
 export default function Hero() {
   const scope = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [finish, setFinish] = useState<CardFinishId>(() => loadSavedFinish());
 
   // Card is throwable (drag to fling, springs right back).
   useThrowable(cardRef, true);
+
+  // Cursor spotlight glow across the hero copy block beside the FUT card.
+  const onCopyMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const el = copyRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--hx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    el.style.setProperty("--hy", `${((e.clientY - r.top) / r.height) * 100}%`);
+    el.classList.add("hero__copy--lit");
+  };
+  const onCopyLeave = () => {
+    copyRef.current?.classList.remove("hero__copy--lit");
+  };
 
   const selectFinish = (next: CardFinishId) => {
     setFinish(next);
@@ -130,7 +145,13 @@ export default function Hero() {
   return (
     <section className="hero section" id="top" ref={scope}>
       <div className="container hero__grid">
-        <div className="hero__copy">
+        <div
+          className="hero__copy"
+          ref={copyRef}
+          onPointerMove={onCopyMove}
+          onPointerLeave={onCopyLeave}
+        >
+          <span className="hero__copy-glow" aria-hidden="true" />
           {site.hero.status && (
             <p className="status-chip" data-hero-stagger>
               <span className="status-chip__dot" aria-hidden="true" />
@@ -140,8 +161,17 @@ export default function Hero() {
           <p className="hero__eyebrow" data-hero-stagger>
             {site.hero.eyebrow}
           </p>
-          <h1 className="hero__name" data-hero-stagger>
-            {site.hero.name}
+          <h1 className="hero__name" data-hero-stagger aria-label={site.hero.name}>
+            {site.hero.name.split(" ").map((word, wi) => (
+              <span className="hword" key={wi} aria-hidden="true">
+                {word.split("").map((ch, ci) => (
+                  <span className="hletter" key={ci}>
+                    {ch}
+                  </span>
+                ))}
+                {wi < site.hero.name.split(" ").length - 1 ? "\u00A0" : ""}
+              </span>
+            ))}
           </h1>
           <p className="hero__position" data-hero-stagger>
             {site.hero.positionLine}

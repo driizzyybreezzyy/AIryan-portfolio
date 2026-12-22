@@ -1,10 +1,51 @@
+import { useLayoutEffect, useRef } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { site } from "../data/site";
 import { accentStyle } from "../data/grounds";
 import { useReveal } from "../hooks/useReveal";
 import { useTilt } from "../hooks/useTilt";
 
+gsap.registerPlugin(ScrollTrigger);
+
 export default function Honours() {
   const head = useReveal<HTMLDivElement>();
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  // Staggered 3D Trophy Cabinet unfold as the shelf scrolls into view.
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".trophy",
+        {
+          y: 44,
+          rotateY: -18,
+          rotateX: 14,
+          scale: 0.92,
+          opacity: 0,
+          transformPerspective: 1000,
+        },
+        {
+          y: 0,
+          rotateY: 0,
+          rotateX: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.72,
+          ease: "power3.out",
+          stagger: 0.085,
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: gridRef.current,
+            start: "top 82%",
+            once: true,
+          },
+        }
+      );
+    }, gridRef);
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section className="section" id="honours" style={accentStyle("honours")}>
@@ -15,9 +56,13 @@ export default function Honours() {
           <p className="section__lead">Awards and published research.</p>
         </div>
 
-        <div className="honours__grid" style={{ marginTop: "clamp(32px, 5vw, 52px)" }}>
-          {site.honours.map((h, i) => (
-            <Trophy key={h.title} honour={h} delay={i * 70} />
+        <div
+          className="honours__grid"
+          ref={gridRef}
+          style={{ marginTop: "clamp(32px, 5vw, 52px)" }}
+        >
+          {site.honours.map((h) => (
+            <Trophy key={h.title} honour={h} />
           ))}
         </div>
       </div>
@@ -25,22 +70,17 @@ export default function Honours() {
   );
 }
 
-function Trophy({
-  honour,
-  delay,
-}: {
-  honour: (typeof site.honours)[number];
-  delay: number;
-}) {
-  const ref = useReveal<HTMLDivElement>({ delay });
-  useTilt(ref, 6);
+function Trophy({ honour }: { honour: (typeof site.honours)[number] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useTilt(ref, 7);
   const clickable = !!honour.href;
   return (
     <div
-      className={clickable ? "trophy trophy--link reveal" : "trophy reveal"}
+      className={clickable ? "trophy trophy--link" : "trophy"}
       ref={ref}
     >
       <span className="glare" aria-hidden="true" />
+      <span className="trophy__shine" aria-hidden="true" />
       <span className="trophy__icon" aria-hidden="true">
         {honour.icon}
       </span>
@@ -53,7 +93,6 @@ function Trophy({
           <span className="trophy__ext" aria-hidden="true">
             ↗
           </span>
-          {/* stretched link makes the whole card clickable */}
           <a
             className="trophy__link"
             href={honour.href}

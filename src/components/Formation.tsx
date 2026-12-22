@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { site } from "../data/site";
-import { useReveal } from "../hooks/useReveal";
 import Magnetic from "./Magnetic";
 
+gsap.registerPlugin(ScrollTrigger);
+
 /* ─────────────────────────────────────────────────────────────────────────────
-   "Starting XI" — the squad of skills laid out on a pitch (broadcast view:
-   keeper on the left, attack on the right). Pick a formation to re-shape the
-   eleven; positions are derived from the chosen shape. Pure-CSS pitch markings.
+   "Starting XI" — 3D broadcast tactical pitch that tilts flat into view as
+   you scroll down (scroll-scrubbed perspective drop). Pick a formation to
+   re-shape the eleven; player badges spring gently onto the turf.
    ──────────────────────────────────────────────────────────────────────────── */
 
-/** Position codes for a line of `n` players, by FIFA convention. */
 function posCodes(line: "DEF" | "MID" | "FWD", n: number): string[] {
   if (line === "DEF") {
     if (n <= 3) return Array(n).fill("CB");
@@ -29,8 +31,40 @@ function posCodes(line: "DEF" | "MID" | "FWD", n: number): string[] {
 }
 
 export default function Formation() {
-  const ref = useReveal<HTMLDivElement>();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const pitchStageRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(site.lineup.formations[0].name);
+
+  // Scroll-scrubbed 3D tactical board flatten (angled broadcast view → flat crisp view)
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        pitchStageRef.current,
+        {
+          rotateX: 28,
+          y: 34,
+          scale: 0.92,
+          opacity: 0.65,
+          transformPerspective: 1200,
+        },
+        {
+          rotateX: 0,
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: wrapRef.current,
+            start: "top 86%",
+            end: "center 56%",
+            scrub: 0.55,
+          },
+        }
+      );
+    }, wrapRef);
+    return () => ctx.revert();
+  }, []);
 
   const current =
     site.lineup.formations.find((f) => f.name === name) ??
@@ -40,7 +74,6 @@ export default function Formation() {
   const gk = squad[0];
   const outfield = squad.slice(1);
 
-  // Keeper-first → forwards. Each column: its players + their position codes.
   const columns = [
     { players: [gk], pos: ["GK"] },
     { players: outfield.slice(0, d), pos: posCodes("DEF", d) },
@@ -49,7 +82,7 @@ export default function Formation() {
   ];
 
   return (
-    <div className="lineup reveal" ref={ref}>
+    <div className="lineup" ref={wrapRef}>
       <div className="lineup__head">
         <p className="label">
           Starting XI · {current.name} · <span className="lineup__style">{current.label}</span>
@@ -69,35 +102,40 @@ export default function Formation() {
         </div>
       </div>
 
-      <div
-        className="pitch"
-        key={current.name}
-        role="img"
-        aria-label={`${current.label} starting eleven in a ${current.name}: ${squad
-          .map((p) => p.name)
-          .join(", ")}.`}
-      >
-        <div className="pitch__markings" aria-hidden="true" />
-        {columns.map((col, ci) => (
-          <div className="pitch__col" key={ci}>
-            {col.players.map((p, pi) => (
-              <Magnetic key={p.name} strength={0.22}>
-                <div className={p.captain ? "player player--cap" : "player"}>
-                  <span className="player__badge">
-                    <span className="player__rating">{p.rating}</span>
-                    <span className="player__pos">{col.pos[pi]}</span>
-                    {p.captain && (
-                      <span className="player__cap" aria-hidden="true">
-                        C
-                      </span>
-                    )}
-                  </span>
-                  <span className="player__name">{p.name}</span>
-                </div>
-              </Magnetic>
-            ))}
-          </div>
-        ))}
+      <div className="pitch3d" ref={pitchStageRef}>
+        <div
+          className="pitch"
+          key={current.name}
+          role="img"
+          aria-label={`${current.label} starting eleven in a ${current.name}: ${squad
+            .map((p) => p.name)
+            .join(", ")}.`}
+        >
+          <div className="pitch__markings" aria-hidden="true" />
+          {columns.map((col, ci) => (
+            <div className="pitch__col" key={ci}>
+              {col.players.map((p, pi) => (
+                <Magnetic key={p.name} strength={0.22}>
+                  <div
+                    className={p.captain ? "player player--cap" : "player"}
+                    style={{ animationDelay: `${(ci * 3 + pi) * 40}ms` }}
+                  >
+                    <span className="player__badge">
+                      <span className="player__rating">{p.rating}</span>
+                      <span className="player__pos">{col.pos[pi]}</span>
+                      {p.captain && (
+                        <span className="player__cap" aria-hidden="true">
+                          C
+                        </span>
+                      )}
+                    </span>
+                    <span className="player__name">{p.name}</span>
+                  </div>
+                </Magnetic>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

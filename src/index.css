@@ -3215,6 +3215,269 @@ main,
   z-index: 1;
 }
 
+/* ── Hero Kinetic Typography & Cursor Spotlight Glow ──────────────────────── */
+.hero__copy {
+  position: relative;
+}
+.hero__copy-glow {
+  position: absolute;
+  inset: -40px -30px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    280px circle at var(--hx, 40%) var(--hy, 40%),
+    rgba(233, 196, 106, 0.14),
+    rgba(31, 178, 87, 0.06) 45%,
+    transparent 72%
+  );
+}
+.hero__copy--lit .hero__copy-glow {
+  opacity: 1;
+}
+[data-theme="light"] .hero__copy-glow {
+  background: radial-gradient(
+    260px circle at var(--hx, 40%) var(--hy, 40%),
+    rgba(20, 154, 74, 0.12),
+    rgba(176, 127, 30, 0.06) 45%,
+    transparent 72%
+  );
+}
+.hword {
+  display: inline-block;
+  white-space: nowrap;
+}
+.hletter {
+  display: inline-block;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.22s ease,
+    text-shadow 0.28s ease;
+  cursor: default;
+}
+.hletter:hover {
+  transform: translateY(-8px) scale(1.06);
+  color: var(--gold);
+  text-shadow: 0 0 24px rgba(233, 196, 106, 0.48);
+}
+[data-theme="light"] .hletter:hover {
+  color: var(--pitch);
+  text-shadow: 0 0 18px rgba(20, 154, 74, 0.28);
+}
+
+/* ── Trophy Cabinet Metallic Glint Sweep ──────────────────────────────────── */
+.trophy {
+  overflow: hidden;
+}
+.trophy__shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 72%
+  );
+  transform: translateX(-110%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.trophy:hover .trophy__shine {
+  transform: translateX(110%);
+}
+
+/* ── 3D Tactical Pitch Drop & Interactive Skill Pills ─────────────────────── */
+.pitch3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.pitch .player {
+  animation: playerPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes playerPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.attr {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.3s ease;
+}
+.attr:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent, var(--gold));
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+}
+.attr__pill {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.attr__pill:hover {
+  transform: translateY(-2px) scale(1.04);
+  color: var(--accent, var(--gold));
+  border-color: var(--accent, var(--gold));
+  background: rgba(244, 208, 0, 0.08);
+}
+
+/* ── "Theatre of Dreams" Interactive Cursor Floodlight Reveal (Contact) ───── */
+.theatre {
+  --fx: 50%;
+  --fy: 50%;
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(540px, 84svh, 760px);
+  display: flex;
+  align-items: center;
+  background-image:
+    linear-gradient(180deg, rgba(4, 6, 5, 0.72), rgba(4, 6, 5, 0.85)),
+    url("/stadiums/oldtrafford.jpeg");
+  background-size: cover;
+  background-position: center;
+  border-top: 1px solid var(--line);
+}
+.theatre__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 215px at var(--fx) var(--fy),
+    rgba(0, 0, 0, 0) 0%,
+    rgba(2, 4, 3, 0.35) 52%,
+    rgba(2, 4, 3, 0.90) 82%,
+    rgba(1, 2, 2, 0.96) 100%
+  );
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.theatre__beamring {
+  position: absolute;
+  left: var(--fx);
+  top: var(--fy);
+  width: 290px;
+  height: 290px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.42;
+  border: 1px solid rgba(233, 196, 106, 0.32);
+  box-shadow:
+    inset 0 0 60px rgba(233, 196, 106, 0.16),
+    0 0 90px rgba(224, 57, 74, 0.18);
+  transition: opacity 0.5s ease;
+}
+.theatre:not(.theatre--aimed) .theatre__beamring {
+  animation: beamPulseIdle 2.8s ease-in-out infinite;
+}
+@keyframes beamPulseIdle {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 0.62;
+  }
+}
+.theatre--lit .theatre__veil,
+.theatre--lit .theatre__beamring {
+  opacity: 0;
+}
+.theatre__content {
+  position: relative;
+  z-index: 2;
+}
+.theatre__switch {
+  position: absolute;
+  top: 28px;
+  right: clamp(20px, 4vw, 48px);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 196, 106, 0.38);
+  background: rgba(8, 12, 10, 0.78);
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+.theatre__switch:hover {
+  background: rgba(233, 196, 106, 0.14);
+  transform: translateY(-1px);
+}
+.theatre__switch-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+}
+.theatre--lit .theatre__switch-dot {
+  background: var(--pitch);
+  box-shadow: 0 0 10px var(--pitch);
+}
+.theatre--lit .theatre__switch {
+  color: var(--floodlight);
+  border-color: rgba(31, 178, 87, 0.45);
+}
+.theatre__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
+  z-index: 5;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.85;
+  animation: statusPulseText 2.4s ease-in-out infinite;
+}
+@keyframes statusPulseText {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* Ensure Theatre remains sleek in Light mode too */
+[data-theme="light"] .theatre {
+  background-image:
+    linear-gradient(180deg, rgba(10, 14, 12, 0.62), rgba(10, 14, 12, 0.78)),
+    url("/stadiums/oldtrafford.jpeg");
+}
+[data-theme="light"] .theatre .contact__heading,
+[data-theme="light"] .theatre .contact__body,
+[data-theme="light"] .theatre .contact__avail,
+[data-theme="light"] .theatre .btn--ghost {
+  color: #f3f7f3;
+}
+[data-theme="light"] .theatre .btn--ghost {
+  border-color: rgba(243, 247, 243, 0.28);
+}
+
 /* ── 10. Reveal animation states (true 3D perspective fly-in) ─────────────── */
 .reveal {
   opacity: 0;
