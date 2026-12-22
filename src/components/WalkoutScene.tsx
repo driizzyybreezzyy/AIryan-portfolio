@@ -467,64 +467,63 @@ export default function WalkoutScene({ onDone }: { onDone: () => void }) {
         tl.call(() => cue(sound), [], at);
       };
 
-      // ── The figure walks out of the tunnel (anticipation) ──
-      tl.to(progress.current, { p: 0.6, duration: 3.0, ease: "power1.inOut" }, 0);
-      tl.call(() => cue("whoosh"), [], 0.2);
+      // ── The figure walks out of the tunnel (fast, snappy pacing) ──
+      tl.to(progress.current, { p: 0.6, duration: 1.5, ease: "power1.inOut" }, 0);
+      tl.call(() => cue("whoosh"), [], 0.1);
 
       // ── Stage A — India flag ──
-      beat(2.7, 0.25);
-      tl.fromTo(flagRef.current, { autoAlpha: 0, scale: 0.5, y: 20 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.5, ease: "back.out(2)" }, 2.7);
-      tl.to(flagRef.current, { autoAlpha: 0, scale: 0.9, duration: 0.3 }, 3.6);
+      beat(1.0, 0.2);
+      tl.fromTo(flagRef.current, { autoAlpha: 0, scale: 0.5, y: 16 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(2)" }, 1.0);
+      tl.to(flagRef.current, { autoAlpha: 0, scale: 0.9, duration: 0.2 }, 1.48);
 
       // ── Stage B — role ──
-      beat(3.7, 0.2);
-      tl.fromTo(roleRef.current, { autoAlpha: 0, y: 24, letterSpacing: "0.5em" }, { autoAlpha: 1, y: 0, letterSpacing: "0.18em", duration: 0.55, ease: "power3.out" }, 3.7);
-      tl.to(roleRef.current, { autoAlpha: 0, duration: 0.3 }, 4.7);
+      beat(1.58, 0.18);
+      tl.fromTo(roleRef.current, { autoAlpha: 0, y: 20, letterSpacing: "0.42em" }, { autoAlpha: 1, y: 0, letterSpacing: "0.18em", duration: 0.36, ease: "power3.out" }, 1.58);
+      tl.to(roleRef.current, { autoAlpha: 0, duration: 0.2 }, 2.1);
 
       // ── Stage C — overall rating counts 0 → 99 ──
-      beat(4.8, 0.2);
-      tl.fromTo(ovrRef.current, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 4.8);
+      beat(2.2, 0.2);
+      tl.fromTo(ovrRef.current, { autoAlpha: 0, scale: 0.65 }, { autoAlpha: 1, scale: 1, duration: 0.28, ease: "back.out(1.8)" }, 2.2);
       const counter = { v: 0 };
       tl.to(
         counter,
         {
           v: site.card.ovr,
-          duration: 1.2,
+          duration: 0.65,
           ease: "power2.out",
           onUpdate: () => {
             if (ovrNumRef.current) ovrNumRef.current.textContent = String(Math.round(counter.v));
           },
         },
-        4.9
+        2.25
       );
-      tl.call(() => cue("rise"), [], 4.9);
+      tl.call(() => cue("rise"), [], 2.25);
       // Punch + shake the instant it hits 99.
-      tl.to(progress.current, { shake: 0.6, duration: 0.06 }, 6.1);
-      tl.to(progress.current, { shake: 0, duration: 0.5, ease: "power2.out" }, 6.16);
-      tl.fromTo(ovrRef.current, { scale: 1 }, { scale: 1.18, duration: 0.16, yoyo: true, repeat: 1, ease: "power2.out" }, 6.1);
-      tl.to(ovrRef.current, { autoAlpha: 0, duration: 0.3 }, 6.5);
+      tl.to(progress.current, { shake: 0.5, duration: 0.05 }, 2.9);
+      tl.to(progress.current, { shake: 0, duration: 0.32, ease: "power2.out" }, 2.95);
+      tl.fromTo(ovrRef.current, { scale: 1 }, { scale: 1.16, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out" }, 2.9);
+      tl.to(ovrRef.current, { autoAlpha: 0, duration: 0.2 }, 3.16);
 
       // ── Stage D — name ──
-      beat(6.6, 0.7, "impact");
-      tl.fromTo(nameRef.current, { autoAlpha: 0, scale: 0.8 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(1.7)" }, 6.6);
-      tl.to(nameRef.current, { autoAlpha: 0, duration: 0.4 }, 7.5);
+      beat(3.26, 0.55, "impact");
+      tl.fromTo(nameRef.current, { autoAlpha: 0, scale: 0.84 }, { autoAlpha: 1, scale: 1, duration: 0.38, ease: "back.out(1.7)" }, 3.26);
+      tl.to(nameRef.current, { autoAlpha: 0, duration: 0.22 }, 3.74);
 
       // ── The card resolves — the hero of the reveal ──
-      tl.to(progress.current, { p: 1, duration: 0.9, ease: "power2.in" }, 7.3);
+      tl.to(progress.current, { p: 1, duration: 0.55, ease: "power2.in" }, 3.55);
       tl.fromTo(
         cardRef.current,
-        { autoAlpha: 0, rotateY: 110, scale: 0.78 },
-        { autoAlpha: 1, rotateY: 0, scale: 1, duration: 0.85, ease: "power3.out" },
-        7.5
+        { autoAlpha: 0, rotateY: 95, scale: 0.8 },
+        { autoAlpha: 1, rotateY: 0, scale: 1, duration: 0.52, ease: "power3.out" },
+        3.68
       );
-      tl.to(canvasWrapRef.current, { opacity: 0.18, duration: 0.7 }, 7.5);
-      tl.call(() => cue("impact"), [], 7.5);
+      tl.to(canvasWrapRef.current, { opacity: 0.18, duration: 0.45 }, 3.68);
+      tl.call(() => cue("impact"), [], 3.68);
 
       // ── Final transition — camera pushes in, card expands, morph to hero ──
-      tl.to({}, { duration: 0.9 }, 8.4); // let the card breathe
-      tl.to(progress.current, { push: 1, duration: 0.7, ease: "power2.in" }, 9.0);
-      tl.to(cardRef.current, { scale: 1.55, duration: 0.7, ease: "power2.in" }, 9.0);
-      tl.to(rootRef.current, { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 9.2);
+      tl.to(progress.current, { push: 1, duration: 0.45, ease: "power2.in" }, 4.35);
+      tl.to(cardRef.current, { scale: 1.45, duration: 0.45, ease: "power2.in" }, 4.35);
+      tl.to(rootRef.current, { opacity: 0, duration: 0.35, ease: "power2.inOut" }, 4.5);
     }, rootRef);
     return () => ctx.revert();
   }, [reduced, onDone]);

@@ -250,7 +250,7 @@ function CardMesh({ reducedMotion }: { reducedMotion: boolean }) {
     const context = c.getContext("2d")!;
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     return { texture: tex, canvas: c, ctx: context };
   }, []);
 
@@ -377,14 +377,28 @@ function hasWebGL() {
 }
 
 export default function PlayerCard3D() {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [webgl, setWebgl] = useState(true);
+  const [inView, setInView] = useState(true);
 
   useEffect(() => {
     setReducedMotion(
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     );
     setWebgl(hasWebGL());
+  }, []);
+
+  // Pause the WebGL render loop whenever the card is scrolled out of view.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
   }, []);
 
   // Reduced-motion or no-WebGL → static, fully accessible DOM card.
@@ -394,11 +408,12 @@ export default function PlayerCard3D() {
 
   return (
     <>
-      <div className="card-canvas">
+      <div className="card-canvas" ref={wrapRef}>
         <Canvas
           camera={{ position: [0, 0, 6], fov: 38 }}
-          dpr={[1, 2]}
-          gl={{ alpha: true, antialias: true }}
+          dpr={[1, 1.5]}
+          gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+          frameloop={inView ? "always" : "demand"}
         >
           <CardMesh reducedMotion={reducedMotion} />
         </Canvas>

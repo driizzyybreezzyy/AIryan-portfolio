@@ -57,34 +57,27 @@ export default function PackOpening({ onComplete }: { onComplete: () => void }) 
     onComplete();
   }, [onComplete]);
 
-  // The actual pack-tear animation → hands off to the 3D walkout.
+  // The actual pack-tear animation → hands off immediately to the 3D walkout.
   const playTear = useCallback(() => {
     if (done.current) return;
     setLoading(false);
     gsap.context(() => {
       const tl = gsap.timeline({ onComplete: () => setStage("scene") });
-      tl.to(packRef.current, { scale: 1.08, duration: 0.2, ease: "power2.out" })
-        .to(packRef.current, { rotateZ: -3, y: -8, duration: 0.14 })
-        .set([burstRef.current, raysRef.current], { opacity: 0, scale: 0.2 })
-        .to(burstRef.current, { opacity: 0.85, scale: 1, duration: 0.3, ease: "power2.out" }, "b")
-        .to(raysRef.current, { opacity: 0.5, scale: 1, rotate: 16, duration: 0.5, ease: "power2.out" }, "b")
-        .to(packStageRef.current, { opacity: 0, scale: 1.4, y: -30, duration: 0.34, ease: "power2.in" }, "b")
-        .to([burstRef.current, raysRef.current], { opacity: 0, duration: 0.45, ease: "power2.inOut" }, "b+=0.4");
+      tl.to(packRef.current, { scale: 1.07, duration: 0.14, ease: "power2.out" })
+        .to(packRef.current, { rotateZ: -2.5, y: -6, duration: 0.1 })
+        .set([burstRef.current, raysRef.current], { opacity: 0, scale: 0.25 })
+        .to(burstRef.current, { opacity: 0.85, scale: 1, duration: 0.22, ease: "power2.out" }, "b")
+        .to(raysRef.current, { opacity: 0.5, scale: 1, rotate: 14, duration: 0.34, ease: "power2.out" }, "b")
+        .to(packStageRef.current, { opacity: 0, scale: 1.35, y: -24, duration: 0.24, ease: "power2.in" }, "b")
+        .to([burstRef.current, raysRef.current], { opacity: 0, duration: 0.28, ease: "power2.inOut" }, "b+=0.22");
     });
   }, []);
 
-  // Request the open — but hold for the model so the walkout never shows the
-  // placeholder. If it's still downloading, show a brief "loading" and proceed
-  // the moment it's ready (a hard cap guarantees we never hang).
+  // Open immediately on tap — never trap the user waiting on a heavy download.
   const open = useCallback(() => {
     if (stage !== "pack" || done.current) return;
     if (autoTimer.current) window.clearTimeout(autoTimer.current);
-    if (modelReady.current) {
-      playTear();
-    } else {
-      pendingOpen.current = true;
-      setLoading(true);
-    }
+    playTear();
   }, [stage, playTear]);
 
   useEffect(() => {
@@ -101,9 +94,7 @@ export default function PackOpening({ onComplete }: { onComplete: () => void }) 
     }
     setActive(true);
 
-    // Load the scene chunk AND fully parse the heavy character before the reveal
-    // (its `modelLoaded` resolves only after FBX download + parse). markReady then
-    // fires the tear if the user is already waiting on the pack.
+    // Preload the WalkoutScene chunk in the background (no blocking wait).
     const markReady = () => {
       if (modelReady.current) return;
       modelReady.current = true;
@@ -113,15 +104,14 @@ export default function PackOpening({ onComplete }: { onComplete: () => void }) 
       .then((m) => m.modelLoaded)
       .then(markReady)
       .catch(markReady);
-    // Never hang: proceed (placeholder if need be) after a generous cap.
-    const cap = window.setTimeout(markReady, 16000);
+    const cap = window.setTimeout(markReady, 2500);
     return () => window.clearTimeout(cap);
   }, [finish, playTear]);
 
-  // Auto-advance after a few seconds (gated on the model via open()).
+  // Auto-advance after a short pause if the user doesn't tap.
   useEffect(() => {
     if (!active || stage !== "pack") return;
-    autoTimer.current = window.setTimeout(() => open(), 5000);
+    autoTimer.current = window.setTimeout(() => open(), 3500);
     return () => {
       if (autoTimer.current) window.clearTimeout(autoTimer.current);
     };
