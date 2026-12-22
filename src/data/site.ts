@@ -225,7 +225,7 @@ export const site: Site = {
       { key: "PRODUCT", value: 90, meaning: "Product & shipping" },
       { key: "RESEARCH", value: 88, meaning: "Research" },
     ],
-    // Compressed Draco + WebP GLB (1.09 MB, down from 27.21 MB FBX — 96% smaller).
+    // Native WebP GLB (1.81 MB, down from 27.21 MB FBX — no Draco WASM CDN fetch).
     // Shared cache via useGLTF so WalkoutScene and HeroCharacter load it only once.
     model: { url: "/player.glb", yOffset: 0 },
   },

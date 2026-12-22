@@ -33,6 +33,8 @@ export default function Hero({ revealed }: { revealed: boolean }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [use3D, setUse3D] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [charReady, setCharReady] = useState(false);
+  const onCharReady = useRef(() => setCharReady(true)).current;
   // Card is throwable once the 3D card has mounted (drag to fling, springs back).
   useThrowable(cardRef, use3D);
   // On phones the live character is dropped (clarity + one fewer WebGL canvas)
@@ -154,11 +156,11 @@ export default function Hero({ revealed }: { revealed: boolean }) {
               {/* live player behind, card floating in front (desktop only) */}
               {!compact && (
                 <Suspense fallback={null}>
-                  <HeroCharacter />
+                  <HeroCharacter ready={charReady} onReady={onCharReady} />
                 </Suspense>
               )}
               <div
-                className={compact ? "hero__card hero__card--center" : "hero__card"}
+                className={compact || !charReady ? "hero__card hero__card--center" : "hero__card"}
                 ref={cardRef}
                 role="button"
                 tabIndex={0}

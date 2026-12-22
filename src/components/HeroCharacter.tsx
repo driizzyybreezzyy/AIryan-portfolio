@@ -38,9 +38,11 @@ function normalizeCharacter(source: THREE.Object3D, targetHeight = 2.1) {
 function CharacterRig({
   source,
   animations,
+  onReady,
 }: {
   source: THREE.Object3D;
   animations: THREE.AnimationClip[];
+  onReady?: () => void;
 }) {
   const group = useRef<THREE.Group>(null);
   const model = useMemo(() => normalizeCharacter(source, 2.1), [source]);
@@ -50,10 +52,11 @@ function CharacterRig({
     const n = names[0];
     const a = n ? actions[n] : null;
     a?.reset().fadeIn(0.3).play();
+    onReady?.();
     return () => {
       a?.fadeOut(0.2);
     };
-  }, [actions, names]);
+  }, [actions, names, onReady]);
 
   // Gentle turntable sway so it feels alive even between animation beats.
   useFrame((state) => {
@@ -68,12 +71,12 @@ function CharacterRig({
   );
 }
 
-function GlbModel({ url }: { url: string }) {
+function GlbModel({ url, onReady }: { url: string; onReady?: () => void }) {
   const gltf = useGLTF(url);
-  return <CharacterRig source={gltf.scene} animations={gltf.animations} />;
+  return <CharacterRig source={gltf.scene} animations={gltf.animations} onReady={onReady} />;
 }
 
-function FbxModel({ url }: { url: string }) {
+function FbxModel({ url, onReady }: { url: string; onReady?: () => void }) {
   const [fbx, setFbx] = useState<THREE.Object3D | null>(() => getCachedFbx(url));
   useEffect(() => {
     if (fbx) return;
@@ -86,7 +89,7 @@ function FbxModel({ url }: { url: string }) {
     };
   }, [url, fbx]);
   if (!fbx) return null;
-  return <CharacterRig source={fbx} animations={fbx.animations} />;
+  return <CharacterRig source={fbx} animations={fbx.animations} onReady={onReady} />;
 }
 
 /* Frame the full body once the camera is ready (no head cropping). */
@@ -99,7 +102,13 @@ function FrameCamera() {
   return null;
 }
 
-export default function HeroCharacter() {
+export default function HeroCharacter({
+  ready = false,
+  onReady,
+}: {
+  ready?: boolean;
+  onReady?: () => void;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const modelUrl = site.card.model?.url;
   const [inView, setInView] = useState(true);
@@ -123,7 +132,11 @@ export default function HeroCharacter() {
   const isFbx = /\.fbx(\?|$)/i.test(modelUrl);
 
   return (
-    <div className="hero-character" ref={wrapRef} aria-hidden="true">
+    <div
+      className={ready ? "hero-character hero-character--ready" : "hero-character"}
+      ref={wrapRef}
+      aria-hidden="true"
+    >
       <CanvasBoundary fallback={null}>
         <Canvas
           camera={{ position: [0, 1.0, 5.0], fov: 40 }}
@@ -136,7 +149,11 @@ export default function HeroCharacter() {
           <spotLight position={[3, 6, 5]} angle={0.6} penumbra={0.8} intensity={160} color="#fff3d6" />
           <pointLight position={[2, 2.5, -3]} intensity={35} color="#e9c46a" distance={14} />
           <Suspense fallback={null}>
-            {isFbx ? <FbxModel url={modelUrl} /> : <GlbModel url={modelUrl} />}
+            {isFbx ? (
+              <FbxModel url={modelUrl} onReady={onReady} />
+            ) : (
+              <GlbModel url={modelUrl} onReady={onReady} />
+            )}
           </Suspense>
           {/* frames={1} bakes the soft shadow once instead of 60x per second! */}
           <ContactShadows
