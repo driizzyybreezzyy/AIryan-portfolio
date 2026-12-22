@@ -3266,9 +3266,54 @@ main,
   text-shadow: 0 0 18px rgba(20, 154, 74, 0.28);
 }
 
-/* ── Trophy Cabinet Metallic Glint Sweep ──────────────────────────────────── */
+/* ── Trophy Cabinet Metallic Glint Sweep & Spotlight Cards ───────────────── */
+.honours__grid--3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
 .trophy {
+  position: relative;
   overflow: hidden;
+  will-change: transform, opacity;
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.3s ease,
+    background 0.28s ease;
+}
+.trophy:hover {
+  transform: none;
+  border-color: color-mix(in srgb, var(--accent, var(--gold)) 52%, transparent);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.34),
+    0 0 28px color-mix(in srgb, var(--accent, var(--gold)) 14%, transparent);
+}
+.trophy--featured {
+  border-color: color-mix(in srgb, var(--accent, var(--gold)) 42%, var(--line));
+  background:
+    linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--accent, var(--gold)) 10%, transparent),
+      transparent 55%
+    ),
+    var(--bg-elev);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent, var(--gold)) 10%, transparent);
+}
+.trophy__badge {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  margin-bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent, var(--gold));
+  border: 1px solid color-mix(in srgb, var(--accent, var(--gold)) 42%, transparent);
+  background: color-mix(in srgb, var(--accent, var(--gold)) 12%, transparent);
 }
 .trophy__shine {
   position: absolute;
@@ -3285,6 +3330,47 @@ main,
 }
 .trophy:hover .trophy__shine {
   transform: translateX(110%);
+}
+
+/* Shared cursor-tracked spotlight layer for Skills, Academy & Honours cards */
+.attr--spot {
+  position: relative;
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+.card-spot {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    260px circle at var(--sx, 50%) var(--sy, 50%),
+    rgba(233, 196, 106, 0.16),
+    transparent 68%
+  );
+  background: radial-gradient(
+    260px circle at var(--sx, 50%) var(--sy, 50%),
+    color-mix(in srgb, var(--accent, var(--gold)) 20%, transparent),
+    transparent 68%
+  );
+}
+.attr--spot:hover .card-spot,
+.trophy:hover .card-spot {
+  opacity: 1;
+}
+[data-theme="light"] .card-spot {
+  background: radial-gradient(
+    240px circle at var(--sx, 50%) var(--sy, 50%),
+    color-mix(in srgb, var(--accent, var(--pitch)) 16%, transparent),
+    transparent 68%
+  );
+}
+@media (pointer: coarse) {
+  .card-spot {
+    display: none;
+  }
 }
 
 /* ── 3D Tactical Pitch Drop & Interactive Skill Pills ─────────────────────── */
@@ -3307,16 +3393,29 @@ main,
   }
 }
 .attr {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.3s ease,
+    background 0.28s ease;
+}
+.attr:hover {
+  border-color: color-mix(in srgb, var(--accent, var(--gold)) 60%, transparent);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.28),
+    0 0 24px color-mix(in srgb, var(--accent, var(--gold)) 12%, transparent);
+}
+.academy__item {
+  transition:
     border-color 0.28s ease,
     box-shadow 0.3s ease;
 }
-.attr:hover {
-  transform: translateY(-4px);
-  border-color: var(--accent, var(--gold));
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+.academy__item:hover {
+  border-color: color-mix(in srgb, var(--accent, var(--gold)) 50%, transparent);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
 }
 .attr__pill {
+  position: relative;
+  z-index: 1;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     color 0.2s ease,
     border-color 0.2s ease,
@@ -3326,20 +3425,26 @@ main,
   transform: translateY(-2px) scale(1.04);
   color: var(--accent, var(--gold));
   border-color: var(--accent, var(--gold));
-  background: rgba(244, 208, 0, 0.08);
+  background: color-mix(in srgb, var(--accent, var(--gold)) 12%, transparent);
 }
 
-/* ── "Theatre of Dreams" Interactive Cursor Floodlight Reveal (Contact) ───── */
+/* ── "Theatre of Dreams" Dusk Floodlight Reveal (Contact) ─────────────────── */
 .theatre {
   --fx: 50%;
   --fy: 50%;
   position: relative;
   overflow: hidden;
-  min-height: clamp(540px, 84svh, 760px);
+  min-height: clamp(560px, 84svh, 780px);
   display: flex;
   align-items: center;
+  background-color: #030504;
   background-image:
-    linear-gradient(180deg, rgba(4, 6, 5, 0.72), rgba(4, 6, 5, 0.85)),
+    linear-gradient(
+      180deg,
+      rgba(6, 10, 8, 0.52) 0%,
+      rgba(5, 8, 7, 0.56) 54%,
+      rgba(3, 5, 4, 0.94) 100%
+    ),
     url("/stadiums/oldtrafford.jpeg");
   background-size: cover;
   background-position: center;
@@ -3351,11 +3456,11 @@ main,
   z-index: 3;
   pointer-events: none;
   background: radial-gradient(
-    circle 215px at var(--fx) var(--fy),
-    rgba(0, 0, 0, 0) 0%,
-    rgba(2, 4, 3, 0.35) 52%,
-    rgba(2, 4, 3, 0.90) 82%,
-    rgba(1, 2, 2, 0.96) 100%
+    circle 255px at var(--fx) var(--fy),
+    rgba(4, 7, 6, 0) 0%,
+    rgba(4, 7, 6, 0.22) 48%,
+    rgba(3, 5, 4, 0.62) 80%,
+    rgba(3, 5, 4, 0.74) 100%
   );
   transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3363,17 +3468,17 @@ main,
   position: absolute;
   left: var(--fx);
   top: var(--fy);
-  width: 290px;
-  height: 290px;
+  width: 320px;
+  height: 320px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
   z-index: 4;
-  opacity: 0.42;
-  border: 1px solid rgba(233, 196, 106, 0.32);
+  opacity: 0.48;
+  border: 1px solid rgba(233, 196, 106, 0.34);
   box-shadow:
-    inset 0 0 60px rgba(233, 196, 106, 0.16),
-    0 0 90px rgba(224, 57, 74, 0.18);
+    inset 0 0 70px rgba(233, 196, 106, 0.16),
+    0 0 100px rgba(224, 57, 74, 0.2);
   transition: opacity 0.5s ease;
 }
 .theatre:not(.theatre--aimed) .theatre__beamring {
@@ -3386,7 +3491,7 @@ main,
   }
   50% {
     transform: translate(-50%, -50%) scale(1.08);
-    opacity: 0.62;
+    opacity: 0.64;
   }
 }
 .theatre--lit .theatre__veil,
@@ -3395,8 +3500,112 @@ main,
 }
 .theatre__content {
   position: relative;
+}
+.theatre .contact__inner {
+  position: relative;
   z-index: 2;
 }
+/* Force crisp twilight text contrast in both dark & light themes */
+.theatre__eyebrow {
+  color: #e9c46a;
+}
+.theatre__heading {
+  color: #f6f9f6;
+  text-shadow: 0 6px 36px rgba(0, 0, 0, 0.55);
+}
+.theatre__body {
+  color: rgba(232, 240, 235, 0.86);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+.theatre__avail {
+  color: rgba(218, 229, 222, 0.88);
+}
+
+/* Keep luminous action/social beacons ABOVE the dusk veil so they read clearly */
+.theatre__actions {
+  position: relative;
+  z-index: 5;
+  max-width: 760px;
+  margin: 8px auto 0;
+}
+.tbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.22s ease,
+    background 0.22s ease,
+    color 0.22s ease;
+}
+.tbtn--email {
+  background: linear-gradient(110deg, #e9c46a 0%, #34d399 100%);
+  color: #07100a !important;
+  border-color: transparent;
+  box-shadow: 0 0 26px rgba(233, 196, 106, 0.34), 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+.tbtn--email:hover {
+  box-shadow: 0 0 38px rgba(233, 196, 106, 0.56), 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.tbtn--copy {
+  background: rgba(233, 196, 106, 0.12);
+  color: #f3d684 !important;
+  border-color: rgba(233, 196, 106, 0.52);
+  box-shadow: 0 0 18px rgba(233, 196, 106, 0.18);
+}
+.tbtn--copy:hover {
+  background: rgba(233, 196, 106, 0.22);
+  border-color: #e9c46a;
+  box-shadow: 0 0 28px rgba(233, 196, 106, 0.4);
+}
+.tbtn--resume {
+  background: rgba(31, 178, 87, 0.14);
+  color: #6ee7b7 !important;
+  border-color: rgba(52, 211, 153, 0.52);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.2);
+}
+.tbtn--resume:hover {
+  background: rgba(31, 178, 87, 0.24);
+  border-color: #34d399;
+  box-shadow: 0 0 28px rgba(52, 211, 153, 0.42);
+}
+.tbtn--github {
+  background: rgba(226, 232, 240, 0.1);
+  color: #f1f5f9 !important;
+  border-color: rgba(226, 232, 240, 0.45);
+  box-shadow: 0 0 16px rgba(226, 232, 240, 0.14);
+}
+.tbtn--github:hover {
+  background: rgba(226, 232, 240, 0.2);
+  border-color: #f8fafc;
+  box-shadow: 0 0 26px rgba(226, 232, 240, 0.34);
+}
+.tbtn--linkedin {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.52);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+}
+.tbtn--linkedin:hover {
+  background: rgba(56, 189, 248, 0.26);
+  border-color: #38bdf8;
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.46);
+}
+.tbtn--leetcode {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fcd34d !important;
+  border-color: rgba(245, 158, 11, 0.52);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+}
+.tbtn--leetcode:hover {
+  background: rgba(245, 158, 11, 0.26);
+  border-color: #f59e0b;
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.46);
+}
+
 .theatre__switch {
   position: absolute;
   top: 28px;
@@ -3407,9 +3616,9 @@ main,
   gap: 8px;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(233, 196, 106, 0.38);
-  background: rgba(8, 12, 10, 0.78);
-  color: var(--gold);
+  border: 1px solid rgba(233, 196, 106, 0.42);
+  background: rgba(6, 10, 8, 0.8);
+  color: #e9c46a;
   font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
@@ -3419,23 +3628,23 @@ main,
   transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
 }
 .theatre__switch:hover {
-  background: rgba(233, 196, 106, 0.14);
+  background: rgba(233, 196, 106, 0.16);
   transform: translateY(-1px);
 }
 .theatre__switch-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
+  background: #e9c46a;
+  box-shadow: 0 0 10px #e9c46a;
 }
 .theatre--lit .theatre__switch-dot {
-  background: var(--pitch);
-  box-shadow: 0 0 10px var(--pitch);
+  background: #2ee06a;
+  box-shadow: 0 0 10px #2ee06a;
 }
 .theatre--lit .theatre__switch {
-  color: var(--floodlight);
-  border-color: rgba(31, 178, 87, 0.45);
+  color: #f3f7f3;
+  border-color: rgba(46, 224, 106, 0.5);
 }
 .theatre__hint {
   position: absolute;
@@ -3450,32 +3659,82 @@ main,
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--gold);
-  opacity: 0.85;
+  color: #e9c46a;
+  opacity: 0.88;
   animation: statusPulseText 2.4s ease-in-out infinite;
 }
 @keyframes statusPulseText {
   0%, 100% {
-    opacity: 0.55;
+    opacity: 0.58;
   }
   50% {
     opacity: 1;
   }
 }
-/* Ensure Theatre remains sleek in Light mode too */
+/* Ensure Theatre stays duskily dark in Light mode too */
 [data-theme="light"] .theatre {
+  background-color: #030504;
   background-image:
-    linear-gradient(180deg, rgba(10, 14, 12, 0.62), rgba(10, 14, 12, 0.78)),
+    linear-gradient(
+      180deg,
+      rgba(6, 10, 8, 0.48) 0%,
+      rgba(5, 8, 7, 0.52) 54%,
+      rgba(3, 5, 4, 0.94) 100%
+    ),
     url("/stadiums/oldtrafford.jpeg");
 }
-[data-theme="light"] .theatre .contact__heading,
-[data-theme="light"] .theatre .contact__body,
-[data-theme="light"] .theatre .contact__avail,
-[data-theme="light"] .theatre .btn--ghost {
-  color: #f3f7f3;
+[data-theme="light"] .theatre__veil {
+  background: radial-gradient(
+    circle 255px at var(--fx) var(--fy),
+    rgba(4, 7, 6, 0) 0%,
+    rgba(4, 7, 6, 0.18) 48%,
+    rgba(3, 5, 4, 0.58) 80%,
+    rgba(3, 5, 4, 0.72) 100%
+  );
 }
-[data-theme="light"] .theatre .btn--ghost {
-  border-color: rgba(243, 247, 243, 0.28);
+
+/* ── Seamless Matte Obsidian-Dusk Footer (both dark & light themes) ───────── */
+.footer,
+[data-theme="light"] .footer {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(180deg, #030504 0%, #050907 100%);
+  border-top: 1px solid rgba(233, 196, 106, 0.2);
+  color: #e2ebe4;
+}
+.footer .footer__wordmark,
+[data-theme="light"] .footer .footer__wordmark {
+  color: #f3f7f4;
+}
+.footer .footer__tagline,
+[data-theme="light"] .footer .footer__tagline {
+  color: rgba(214, 224, 217, 0.74);
+}
+.footer .footer__copy,
+[data-theme="light"] .footer .footer__copy {
+  color: rgba(188, 202, 193, 0.62);
+}
+.footer .footer__nav a,
+[data-theme="light"] .footer .footer__nav a {
+  color: rgba(214, 224, 217, 0.74);
+}
+.footer .footer__nav a:hover,
+[data-theme="light"] .footer .footer__nav a:hover {
+  color: #e9c46a;
+}
+.footer .liveclock,
+[data-theme="light"] .footer .liveclock {
+  border-color: rgba(233, 196, 106, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(226, 235, 228, 0.8);
+}
+
+/* Disable heavy blur on mobile beacon buttons */
+@media (max-width: 720px), (pointer: coarse) {
+  .tbtn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* ── 10. Reveal animation states (true 3D perspective fly-in) ─────────────── */
@@ -4099,10 +4358,16 @@ main,
 /* ── Dark & Light Scroll Polish (surfaces catch light smoothly) ───────────── */
 .match,
 .card,
-.xfer,
-.trophy {
+.xfer {
   transition:
     transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease,
+    background-color 0.35s ease;
+}
+/* Keep .trophy transform un-transitioned so GSAP scroll-scrub & tilt stay instant */
+.trophy {
+  transition:
     border-color 0.3s ease,
     box-shadow 0.35s ease,
     background-color 0.35s ease;
@@ -4115,12 +4380,16 @@ main,
 }
 [data-theme="light"] .match:hover,
 [data-theme="light"] .trophy:hover {
-  box-shadow: 0 18px 42px rgba(20, 32, 27, 0.12);
+  box-shadow:
+    0 18px 42px rgba(20, 32, 27, 0.12),
+    0 0 24px color-mix(in srgb, var(--accent, var(--pitch)) 14%, transparent);
 }
 [data-theme="dark"] .match:hover,
 [data-theme="dark"] .trophy:hover {
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48),
-    0 0 0 1px rgba(233, 196, 106, 0.22);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.48),
+    0 0 0 1px color-mix(in srgb, var(--accent, var(--gold)) 34%, transparent),
+    0 0 28px color-mix(in srgb, var(--accent, var(--gold)) 16%, transparent);
 }
 [data-theme="light"] .mclock {
   background: rgba(20, 32, 27, 0.08);

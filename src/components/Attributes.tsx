@@ -14,35 +14,38 @@ export default function Attributes() {
   const squad = useReveal<HTMLParagraphElement>();
   const gridRef = useRef<HTMLDivElement>(null);
 
-  // Staggered 3D skill-group card unfold as the full squad scrolls into view.
+  // Continuous scroll-scrubbed alternating column parallax + 3D card lift
+  // so the skill tree visibly breathes and shifts on every scroll!
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".attr",
-        {
-          y: 36,
-          rotateX: 16,
-          scale: 0.94,
-          opacity: 0,
-          transformPerspective: 1000,
-        },
-        {
-          y: 0,
-          rotateX: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 0.65,
-          ease: "power3.out",
-          stagger: 0.06,
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: gridRef.current,
-            start: "top 84%",
-            once: true,
+      const cards = gsap.utils.toArray<HTMLElement>(".attr", gridRef.current);
+      cards.forEach((card, i) => {
+        const dir = i % 2 === 0 ? -16 : 16;
+        gsap.fromTo(
+          card,
+          {
+            y: dir + 20,
+            rotateX: 12,
+            scale: 0.96,
+            opacity: 0.45,
+            transformPerspective: 1000,
           },
-        }
-      );
+          {
+            y: -dir * 0.4,
+            rotateX: 0,
+            scale: 1,
+            opacity: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: gridRef.current,
+              start: "top 92%",
+              end: "bottom 20%",
+              scrub: 0.55,
+            },
+          }
+        );
+      });
     }, gridRef);
     return () => ctx.revert();
   }, []);
@@ -61,7 +64,7 @@ export default function Attributes() {
         <Formation />
 
         <p className="squad-label label reveal" ref={squad}>
-          Full squad
+          Full squad · hover to illuminate
         </p>
         <div className="attrs__grid" ref={gridRef}>
           {site.skills.map((group) => (
@@ -76,8 +79,18 @@ export default function Attributes() {
 }
 
 function AttrCard({ group }: { group: (typeof site.skills)[number] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el || e.pointerType === "touch") return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--sx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    el.style.setProperty("--sy", `${((e.clientY - r.top) / r.height) * 100}%`);
+  };
+
   return (
-    <div className="attr">
+    <div className="attr attr--spot" ref={ref} onPointerMove={onMove}>
+      <span className="card-spot" aria-hidden="true" />
       <h3 className="attr__group">{group.group}</h3>
       <div className="attr__items">
         {group.items.map((item) => (
