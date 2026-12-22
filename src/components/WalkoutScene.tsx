@@ -1,7 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { MeshReflectorMaterial, useAnimations, useGLTF } from "@react-three/drei";
-import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
+import { useAnimations, useGLTF } from "@react-three/drei";
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { FBXLoader, SkeletonUtils } from "three-stdlib";
@@ -222,9 +221,9 @@ function FbxFigure({
 }) {
   const group = useRef<THREE.Group>(null);
 
-  // Clone (skeleton-aware) so the cached asset isn't mutated, then normalize
-  // scale/position: ~2 units tall, centered, feet on the floor.
-  const model = useMemo(() => {
+  // Clone (skeleton-aware) so the cached asset isn't mutated, normalize height,
+  // and collect materials once so useFrame never traverses the tree every tick.
+  const { model, materials } = useMemo(() => {
     const clone = SkeletonUtils.clone(fbx) as THREE.Object3D;
     const box = new THREE.Box3().setFromObject(clone);
     const size = new THREE.Vector3();
@@ -237,16 +236,23 @@ function FbxFigure({
     clone.position.x -= center.x;
     clone.position.z -= center.z;
     clone.position.y -= box2.min.y;
+    const mats: THREE.Material[] = [];
     clone.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.material) return;
       m.frustumCulled = false;
       m.castShadow = true;
-      m.material = Array.isArray(m.material)
-        ? m.material.map((mm) => mm.clone())
-        : (m.material as THREE.Material).clone();
+      if (Array.isArray(m.material)) {
+        const cloned = m.material.map((mm) => mm.clone());
+        m.material = cloned;
+        mats.push(...cloned);
+      } else {
+        const cloned = (m.material as THREE.Material).clone();
+        m.material = cloned;
+        mats.push(cloned);
+      }
     });
-    return clone;
+    return { model: clone, materials: mats };
   }, [fbx]);
 
   const { actions, names } = useAnimations(fbx.animations, group);
@@ -268,16 +274,11 @@ function FbxFigure({
     g.position.z = THREE.MathUtils.lerp(-9, 0.2, approach);
 
     const fade = 1 - THREE.MathUtils.smoothstep(Math.max((p - 0.72) / 0.2, 0), 0, 1);
-    model.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.material) return;
-      const apply = (mat: THREE.Material) => {
-        mat.transparent = fade < 1;
-        mat.opacity = fade;
-      };
-      if (Array.isArray(m.material)) m.material.forEach(apply);
-      else apply(m.material as THREE.Material);
-    });
+    for (let i = 0; i < materials.length; i++) {
+      const mat = materials[i];
+      mat.transparent = fade < 1;
+      mat.opacity = fade;
+    }
     g.visible = fade > 0.02;
   });
 
@@ -346,7 +347,7 @@ function GodRays() {
 /* Drifting gold particles. */
 function Particles() {
   const ref = useRef<THREE.Points>(null);
-  const COUNT = 220;
+  const COUNT = 110;
   const { geometry, speeds } = useMemo(() => {
     const pos = new Float32Array(COUNT * 3);
     const spd = new Float32Array(COUNT);
@@ -405,17 +406,13 @@ function Rig({ progress }: { progress: React.MutableRefObject<Progress> }) {
   return (
     <>
       <primitive object={target} position={[0, 1, -0.5]} />
-      <ambientLight intensity={0.85} color="#cdd8e6" />
+      <ambientLight intensity={0.9} color="#cdd8e6" />
       {/* key spotlight from above-front */}
-      <spotLight ref={spot} position={[0, 6, 3]} angle={0.6} penumbra={0.85} intensity={220} color="#fff2cf" distance={26} />
-      {/* strong front key so the real character reads (not a black silhouette) */}
-      <pointLight position={[0, 1.7, 5]} intensity={170} color="#fff4e0" distance={22} />
-      <pointLight position={[0, 1.2, 3.5]} intensity={90} color="#ffffff" distance={16} />
+      <spotLight ref={spot} position={[0, 6, 3]} angle={0.6} penumbra={0.85} intensity={210} color="#fff2cf" distance={26} />
+      {/* strong front key so the character reads crisply */}
+      <pointLight position={[0, 1.7, 5]} intensity={140} color="#fff4e0" distance={22} />
       {/* gold rim from behind the figure (backlight) */}
-      <pointLight position={[0, 2.2, -3]} intensity={60} color="#e9c46a" distance={14} />
-      {/* club-hint rim accents */}
-      <pointLight position={[-4, 2.4, -3]} intensity={20} color="#e23b3b" distance={14} />
-      <pointLight position={[4, 2.4, -3]} intensity={20} color="#3b5bdb" distance={14} />
+      <pointLight position={[0, 2.2, -3]} intensity={75} color="#e9c46a" distance={14} />
     </>
   );
 }
@@ -539,7 +536,7 @@ export default function WalkoutScene({ onDone }: { onDone: () => void }) {
       <div className="walkscene__canvas" ref={canvasWrapRef}>
         <Canvas
           camera={{ position: [0, 1.35, 6.6], fov: 38 }}
-          dpr={[1, 2]}
+          dpr={[1, 1.5]}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <color attach="background" args={["#05080a"]} />
@@ -548,27 +545,16 @@ export default function WalkoutScene({ onDone }: { onDone: () => void }) {
           <GodRays />
           <Particles />
           <WalkoutFigure progress={progress} />
-          {/* wet reflective tunnel floor */}
+          {/* sleek metallic tunnel floor (single-pass — no 2x reflector cost) */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -2]}>
             <planeGeometry args={[40, 40]} />
-            <MeshReflectorMaterial
-              mirror={0.6}
-              resolution={512}
-              blur={[300, 100]}
-              mixBlur={1}
-              mixStrength={6}
-              roughness={0.9}
-              depthScale={1}
-              minDepthThreshold={0.4}
-              maxDepthThreshold={1.2}
-              color="#05080a"
-              metalness={0.65}
-            />
+            <meshStandardMaterial color="#090e10" roughness={0.28} metalness={0.82} />
           </mesh>
-          <EffectComposer>
-            <Bloom luminanceThreshold={0.5} luminanceSmoothing={0.9} intensity={0.95} mipmapBlur />
-            <Vignette eskil={false} offset={0.25} darkness={0.85} />
-          </EffectComposer>
+          {/* subtle gold spotlight pool on the floor */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -0.5]}>
+            <ringGeometry args={[0.9, 1.4, 48]} />
+            <meshBasicMaterial color="#e9c46a" transparent opacity={0.14} depthWrite={false} />
+          </mesh>
         </Canvas>
       </div>
 

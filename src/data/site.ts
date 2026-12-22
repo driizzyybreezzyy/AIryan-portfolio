@@ -225,9 +225,10 @@ export const site: Site = {
       { key: "PRODUCT", value: 90, meaning: "Product & shipping" },
       { key: "RESEARCH", value: 88, meaning: "Research" },
     ],
-    // Realistic rigged character for the walkout (.fbx or .glb). FBX is auto-fit
-    // to height; the first animation clip plays. Swap the file in public/ to change.
-    model: { url: "/player.fbx", yOffset: 0 },
+    // Disabled 27 MB /player.fbx so the walkout & hero render instantly (0 ms) with
+    // the built-in real-time 3D figure. To re-enable a custom character with zero
+    // lag, export a compressed Draco .glb (< 2 MB) to public/player.glb and uncomment:
+    // model: { url: "/player.glb", scale: 1, yOffset: 0 },
   },
 
   // Personal "career stats" shown under the hero. These glorify the player, not a
