@@ -8,7 +8,7 @@ import Attributes from "./components/Attributes";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import StadiumBackground from "./components/StadiumBackground";
-import Stadium3D from "./components/Stadium3D";
+import PitchTicker from "./components/PitchTicker";
 import CustomCursor from "./components/CustomCursor";
 import PitchRipple from "./components/PitchRipple";
 import ScrollProgress from "./components/ScrollProgress";
@@ -24,7 +24,6 @@ export default function App() {
       </a>
 
       <StadiumBackground />
-      <Stadium3D />
       <div className="grain" aria-hidden="true" />
       <PitchRipple />
       <CustomCursor />
@@ -37,6 +36,7 @@ export default function App() {
 
       <main id="main">
         <Hero />
+        <PitchTicker />
         <Profile />
         <Career />
         <Highlights />

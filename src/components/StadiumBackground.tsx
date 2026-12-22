@@ -2,45 +2,44 @@ import { useEffect, useRef, useState } from "react";
 import { GROUNDS, hexA, type Ground } from "../data/grounds";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   AIryan FC — living stadium background.
+   StadiumBackground — seamless full-bleed ground switcher with continuous
+   scroll-driven zoom-in/out, dynamic club lighting mood (light-in / dark-out),
+   and live `--ground-accent` colour-palette shifting.
 
-   Each section of the page maps to a different, non-repeating ground (defined in
-   src/data/grounds.ts). As you scroll, the background cross-fades to the next
-   stadium and a venue label fades in. The whole image plane parallaxes with
-   scroll AND the cursor, and a club-coloured wash drifts over it — so it feels
-   alive and interactive, not static.
-
-   Real photos are optional: drop files in `public/stadiums/` and they appear
-   automatically. Until then, each ground falls back to a tasteful club-coloured,
-   pitch-striped gradient so nothing ever looks broken.
+   Fixes the old top-edge cut by clamping vertical parallax safely within the
+   overscan scale, and fades the bottom-left venue label out cleanly at the
+   footer so it never overlaps footer text.
    ──────────────────────────────────────────────────────────────────────────── */
 
 function layerBackground(g: Ground): string {
-  // Image on top (if present) over a club-coloured, pitch-striped fallback.
   const c = g.color;
   return [
-    `linear-gradient(180deg, rgba(7,11,9,0.45) 0%, rgba(7,11,9,0.78) 70%, #070b09 100%)`,
+    `linear-gradient(180deg, rgba(7,10,8,0.46) 0%, rgba(7,10,8,0.72) 68%, rgba(7,10,8,0.92) 100%)`,
     `url("${g.img}") center/cover no-repeat`,
-    `radial-gradient(120% 90% at 50% 18%, ${hexA(c, 0.32)}, transparent 60%)`,
+    `radial-gradient(120% 90% at 50% 18%, ${hexA(c, 0.34)}, transparent 62%)`,
     `repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 46px, transparent 46px 92px)`,
-    `linear-gradient(160deg, ${hexA(c, 0.16)}, #0a0f0c 70%)`,
+    `linear-gradient(160deg, ${hexA(c, 0.16)}, #070a08 72%)`,
   ].join(", ");
 }
 
-function useActiveSection(): number {
-  const [index, setIndex] = useState(0);
+function useActiveSection(): { index: number; atFooter: boolean } {
+  const [state, setState] = useState({ index: 0, atFooter: false });
+
   useEffect(() => {
     let raf = 0;
     let centers: { idx: number; center: number }[] = [];
+
     const measure = () => {
       centers = GROUNDS.map((g, i) => {
         const el = document.getElementById(g.id);
         return el ? { idx: i, center: el.offsetTop + el.offsetHeight / 2 } : null;
       }).filter((v): v is { idx: number; center: number } => v !== null);
     };
+
     const update = () => {
       if (centers.length === 0) measure();
       if (centers.length === 0) return;
+
       const mid = window.scrollY + window.innerHeight / 2;
       let best = centers[0].idx;
       let bestDist = Math.abs(centers[0].center - mid);
@@ -51,8 +50,25 @@ function useActiveSection(): number {
           best = centers[i].idx;
         }
       }
-      setIndex((prev) => (prev === best ? prev : best));
+
+      // Compute continuous lighting wave (brightens mid-section, dims at seams)
+      const bestEntry = centers.find((c) => c.idx === best);
+      const normDist = bestEntry
+        ? Math.min(1, bestDist / Math.max(260, window.innerHeight * 0.72))
+        : 0;
+      const pulse = 1 - normDist * 0.55; // 1.0 mid-section → 0.45 at transition seam
+      document.documentElement.style.setProperty("--ground-pulse", pulse.toFixed(3));
+      document.documentElement.style.setProperty("--ground-accent", GROUNDS[best].color);
+
+      // Hide fixed bottom-left venue label when near footer so it never overlaps text
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const atFooter = maxScroll - window.scrollY < 160;
+
+      setState((prev) =>
+        prev.index === best && prev.atFooter === atFooter ? prev : { index: best, atFooter }
+      );
     };
+
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(update);
@@ -61,6 +77,7 @@ function useActiveSection(): number {
       measure();
       onScroll();
     };
+
     measure();
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -71,11 +88,12 @@ function useActiveSection(): number {
       cancelAnimationFrame(raf);
     };
   }, []);
-  return index;
+
+  return state;
 }
 
 export default function StadiumBackground() {
-  const active = useActiveSection();
+  const { index: active, atFooter } = useActiveSection();
   const planeRef = useRef<HTMLDivElement>(null);
   const washRef = useRef<HTMLDivElement>(null);
   const [reduced] = useState(
@@ -86,30 +104,42 @@ export default function StadiumBackground() {
   );
   const current = GROUNDS[Math.min(active, GROUNDS.length - 1)];
 
-  // Scroll + cursor parallax (skipped under reduced motion or touch/mobile devices).
+  // Smooth scroll-driven zoom-in/out + clamped pointer parallax (NEVER pulls edges away!).
   useEffect(() => {
     if (reduced || coarse) return;
     let px = 0;
     let py = 0;
     let tx = 0;
     let ty = 0;
+    let curScroll = 0;
     let raf = 0;
+
     const onMove = (e: PointerEvent) => {
       px = e.clientX / window.innerWidth - 0.5;
       py = e.clientY / window.innerHeight - 0.5;
     };
+
     const loop = () => {
-      tx += (px - tx) * 0.07;
-      ty += (py - ty) * 0.07;
-      const scroll = window.scrollY * 0.06;
+      tx += (px - tx) * 0.065;
+      ty += (py - ty) * 0.065;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const targetP = Math.min(1, Math.max(0, window.scrollY / max));
+      curScroll += (targetP - curScroll) * 0.06;
+
+      // Safe breathing zoom: 1.08 → 1.18 → 1.09 with clamped ±22px pan (zero exposed edge!)
+      const zoom = 1.12 + Math.sin(curScroll * Math.PI * 3) * 0.055;
+      const shiftX = Math.max(-22, Math.min(22, -tx * 24));
+      const shiftY = Math.max(-22, Math.min(22, -ty * 16 - (curScroll - 0.5) * 26));
+
       if (planeRef.current) {
-        planeRef.current.style.transform = `translate3d(${(-tx * 24).toFixed(2)}px, ${(-ty * 18 + scroll).toFixed(2)}px, 0) scale(1.14)`;
+        planeRef.current.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) scale(${zoom.toFixed(4)})`;
       }
       if (washRef.current) {
-        washRef.current.style.transform = `translate3d(${(tx * 36).toFixed(2)}px, ${(ty * 30).toFixed(2)}px, 0)`;
+        washRef.current.style.transform = `translate3d(${(tx * 34).toFixed(2)}px, ${(ty * 26).toFixed(2)}px, 0) scale(${(1.04 + Math.sin(curScroll * Math.PI * 2) * 0.08).toFixed(3)})`;
       }
       raf = requestAnimationFrame(loop);
     };
+
     window.addEventListener("pointermove", onMove, { passive: true });
     loop();
     return () => {
@@ -133,17 +163,20 @@ export default function StadiumBackground() {
         ))}
       </div>
 
-      {/* Drifting club-coloured wash for life/motion. */}
+      {/* Dynamic club-coloured mood wash (brightens mid-section, dims at transitions) */}
       <div
         className={reduced ? "stadiumbg__wash" : "stadiumbg__wash stadiumbg__wash--drift"}
         ref={washRef}
         style={{
-          background: `radial-gradient(60% 50% at 30% 25%, ${hexA(current.color, 0.22)}, transparent 60%), radial-gradient(50% 50% at 80% 75%, ${hexA(current.color, 0.14)}, transparent 60%)`,
+          background: `radial-gradient(62% 52% at 32% 24%, ${hexA(current.color, 0.28)}, transparent 62%), radial-gradient(54% 54% at 78% 76%, ${hexA(current.color, 0.18)}, transparent 62%)`,
         }}
       />
       <div className="stadiumbg__vignette" />
 
-      <div className="stadium-label" key={current.stadium}>
+      <div
+        className={atFooter ? "stadium-label stadium-label--hidden" : "stadium-label"}
+        key={current.stadium}
+      >
         <span className="stadium-label__club">
           <span
             className="stadium-pennant"

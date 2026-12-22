@@ -63,31 +63,29 @@ export default function Hero() {
         clearProps: "transform,opacity",
       });
 
-      // Scroll-linked 3D Hero zoom & camera-fly-through exit (smooth scrub).
+      // Clean Apple-style scroll zoom-out + fade (no awkward sideways card tilt).
       gsap.to(".hero__copy", {
-        y: -54,
-        opacity: 0.25,
+        y: -48,
+        opacity: 0.22,
         scale: 0.96,
         ease: "none",
         scrollTrigger: {
           trigger: scope.current,
           start: "top top",
           end: "bottom top",
-          scrub: 0.6,
+          scrub: 0.5,
         },
       });
       gsap.to(".hero__stage", {
-        y: -36,
-        scale: 1.07,
-        rotateX: 8,
-        rotateY: -6,
-        transformPerspective: 1100,
+        y: -28,
+        scale: 0.93,
+        opacity: 0.35,
         ease: "none",
         scrollTrigger: {
           trigger: scope.current,
           start: "top top",
           end: "bottom top",
-          scrub: 0.6,
+          scrub: 0.5,
         },
       });
     }, scope);
