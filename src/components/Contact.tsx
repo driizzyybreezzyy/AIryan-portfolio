@@ -124,54 +124,54 @@ export default function Contact() {
               {site.hero.status} · Based in {site.identity.location}
             </p>
           )}
-        </div>
 
-        {/* Rendered outside .reveal stacking context so luminous beacons sit above the dusk veil */}
-        <div className="contact__actions theatre__actions">
-          <Magnetic>
-            <a className="btn btn--primary tbtn tbtn--email" href={mailto}>
-              {site.contact.primaryLabel} <span className="btn__arrow">→</span>
-            </a>
-          </Magnetic>
-          <Magnetic>
-            <button
-              type="button"
-              className={copied ? "btn btn--ghost tbtn tbtn--copy btn--copied" : "btn btn--ghost tbtn tbtn--copy"}
-              onClick={copyEmail}
-              aria-live="polite"
-            >
-              {copied ? "Copied ✓" : "Copy email"}
-            </button>
-          </Magnetic>
-          <Magnetic>
-            <a
-              className="btn btn--ghost tbtn tbtn--resume"
-              href={site.identity.resume}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Résumé ↗
-            </a>
-          </Magnetic>
-          {site.contact.socials.map((s) => (
-            <Magnetic key={s.label}>
+          {/* Placed under .theatre__veil so moving the floodlight reveals the glowing beacons */}
+          <div className="contact__actions theatre__actions">
+            <Magnetic>
+              <a className="btn btn--primary tbtn tbtn--email" href={mailto}>
+                {site.contact.primaryLabel} <span className="btn__arrow">→</span>
+              </a>
+            </Magnetic>
+            <Magnetic>
+              <button
+                type="button"
+                className={copied ? "btn btn--ghost tbtn tbtn--copy btn--copied" : "btn btn--ghost tbtn tbtn--copy"}
+                onClick={copyEmail}
+                aria-live="polite"
+              >
+                {copied ? "Copied ✓" : "Copy email"}
+              </button>
+            </Magnetic>
+            <Magnetic>
               <a
-                className={`btn btn--ghost ${socialClass(s.label)}`}
-                href={s.href}
+                className="btn btn--ghost tbtn tbtn--resume"
+                href={site.identity.resume}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {socialIcon(s.label)}
-                <span>{s.label}</span>
+                Résumé ↗
               </a>
             </Magnetic>
-          ))}
+            {site.contact.socials.map((s) => (
+              <Magnetic key={s.label}>
+                <a
+                  className={`btn btn--ghost ${socialClass(s.label)}`}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {socialIcon(s.label)}
+                  <span>{s.label}</span>
+                </a>
+              </Magnetic>
+            ))}
+          </div>
         </div>
       </div>
 
       {!lightsOn && (
         <p className="theatre__hint" aria-hidden="true">
-          {moved ? "Click any glowing beacon to connect" : "Move your cursor to shine the floodlight"}
+          {moved ? "Sweep the beam to reveal a link & click" : "Move your cursor to shine the floodlight"}
         </p>
       )}
     </section>

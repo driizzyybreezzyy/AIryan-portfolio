@@ -3428,7 +3428,7 @@ main,
   background: color-mix(in srgb, var(--accent, var(--gold)) 12%, transparent);
 }
 
-/* ── "Theatre of Dreams" Dusk Floodlight Reveal (Contact) ─────────────────── */
+/* ── "Theatre of Dreams" Pitch-Black Floodlight Reveal (Contact) ───────────── */
 .theatre {
   --fx: 50%;
   --fy: 50%;
@@ -3437,18 +3437,18 @@ main,
   min-height: clamp(560px, 84svh, 780px);
   display: flex;
   align-items: center;
-  background-color: #030504;
+  background-color: #000;
   background-image:
     linear-gradient(
       180deg,
-      rgba(6, 10, 8, 0.52) 0%,
-      rgba(5, 8, 7, 0.56) 54%,
-      rgba(3, 5, 4, 0.94) 100%
+      rgba(2, 3, 2, 0.42) 0%,
+      rgba(2, 3, 2, 0.48) 58%,
+      rgba(0, 0, 0, 0.96) 100%
     ),
     url("/stadiums/oldtrafford.jpeg");
   background-size: cover;
   background-position: center;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .theatre__veil {
   position: absolute;
@@ -3456,11 +3456,12 @@ main,
   z-index: 3;
   pointer-events: none;
   background: radial-gradient(
-    circle 255px at var(--fx) var(--fy),
-    rgba(4, 7, 6, 0) 0%,
-    rgba(4, 7, 6, 0.22) 48%,
-    rgba(3, 5, 4, 0.62) 80%,
-    rgba(3, 5, 4, 0.74) 100%
+    circle 215px at var(--fx) var(--fy),
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.14) 44%,
+    rgba(0, 0, 0, 0.92) 72%,
+    rgba(0, 0, 0, 0.995) 90%,
+    #000000 100%
   );
   transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3468,17 +3469,17 @@ main,
   position: absolute;
   left: var(--fx);
   top: var(--fy);
-  width: 320px;
-  height: 320px;
+  width: 295px;
+  height: 295px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
   z-index: 4;
-  opacity: 0.48;
-  border: 1px solid rgba(233, 196, 106, 0.34);
+  opacity: 0.56;
+  border: 1px solid rgba(233, 196, 106, 0.4);
   box-shadow:
-    inset 0 0 70px rgba(233, 196, 106, 0.16),
-    0 0 100px rgba(224, 57, 74, 0.2);
+    inset 0 0 65px rgba(233, 196, 106, 0.18),
+    0 0 90px rgba(224, 57, 74, 0.22);
   transition: opacity 0.5s ease;
 }
 .theatre:not(.theatre--aimed) .theatre__beamring {
@@ -3500,31 +3501,27 @@ main,
 }
 .theatre__content {
   position: relative;
-}
-.theatre .contact__inner {
-  position: relative;
   z-index: 2;
 }
-/* Force crisp twilight text contrast in both dark & light themes */
+/* Crisp light text so everything shines vividly inside the floodlight beam */
 .theatre__eyebrow {
   color: #e9c46a;
 }
 .theatre__heading {
   color: #f6f9f6;
-  text-shadow: 0 6px 36px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 6px 36px rgba(0, 0, 0, 0.6);
 }
 .theatre__body {
-  color: rgba(232, 240, 235, 0.86);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  color: rgba(232, 240, 235, 0.9);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
 }
 .theatre__avail {
-  color: rgba(218, 229, 222, 0.88);
+  color: rgba(226, 235, 229, 0.9);
 }
 
-/* Keep luminous action/social beacons ABOVE the dusk veil so they read clearly */
+/* Buttons sit beneath .theatre__veil so sweeping the torch illuminates their colors */
 .theatre__actions {
   position: relative;
-  z-index: 5;
   max-width: 760px;
   margin: 8px auto 0;
 }
@@ -3671,35 +3668,36 @@ main,
     opacity: 1;
   }
 }
-/* Ensure Theatre stays duskily dark in Light mode too */
+/* Ensure Theatre stays pitch black outside the floodlight in Light mode too */
 [data-theme="light"] .theatre {
-  background-color: #030504;
+  background-color: #000;
   background-image:
     linear-gradient(
       180deg,
-      rgba(6, 10, 8, 0.48) 0%,
-      rgba(5, 8, 7, 0.52) 54%,
-      rgba(3, 5, 4, 0.94) 100%
+      rgba(2, 3, 2, 0.4) 0%,
+      rgba(2, 3, 2, 0.46) 58%,
+      rgba(0, 0, 0, 0.96) 100%
     ),
     url("/stadiums/oldtrafford.jpeg");
 }
 [data-theme="light"] .theatre__veil {
   background: radial-gradient(
-    circle 255px at var(--fx) var(--fy),
-    rgba(4, 7, 6, 0) 0%,
-    rgba(4, 7, 6, 0.18) 48%,
-    rgba(3, 5, 4, 0.58) 80%,
-    rgba(3, 5, 4, 0.72) 100%
+    circle 215px at var(--fx) var(--fy),
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.14) 44%,
+    rgba(0, 0, 0, 0.92) 72%,
+    rgba(0, 0, 0, 0.995) 90%,
+    #000000 100%
   );
 }
 
-/* ── Seamless Matte Obsidian-Dusk Footer (both dark & light themes) ───────── */
+/* ── Seamless Pitch-Black Obsidian Footer (both dark & light themes) ──────── */
 .footer,
 [data-theme="light"] .footer {
   position: relative;
   z-index: 2;
-  background: linear-gradient(180deg, #030504 0%, #050907 100%);
-  border-top: 1px solid rgba(233, 196, 106, 0.2);
+  background: linear-gradient(180deg, #000000 0%, #030504 100%);
+  border-top: 1px solid rgba(233, 196, 106, 0.16);
   color: #e2ebe4;
 }
 .footer .footer__wordmark,

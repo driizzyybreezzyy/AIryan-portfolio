@@ -163,8 +163,35 @@ def extract_bullets(block: str) -> List[str]:
     return bullets
 
 
+def normalize_skill_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+
+def strip_latex_comments(tex_content: str) -> str:
+    """Remove unescaped LaTeX % comments while preserving escaped \\% literals."""
+    cleaned_lines: List[str] = []
+    for line in tex_content.splitlines():
+        out_chars: List[str] = []
+        i = 0
+        while i < len(line):
+            ch = line[i]
+            if ch == "%":
+                backslashes = 0
+                j = i - 1
+                while j >= 0 and line[j] == "\\":
+                    backslashes += 1
+                    j -= 1
+                if backslashes % 2 == 0:
+                    break
+            out_chars.append(ch)
+            i += 1
+        cleaned_lines.append("".join(out_chars))
+    return "\n".join(cleaned_lines)
+
+
 def parse_latex_sections(tex_content: str) -> Dict[str, str]:
     """Split LaTeX document body into top-level \\section{...} blocks."""
+    tex_content = strip_latex_comments(tex_content)
     sections: Dict[str, str] = {}
     current_section: Optional[str] = None
     buffer: List[str] = []
@@ -204,6 +231,7 @@ def find_section(sections: Dict[str, str], *candidates: str) -> Optional[str]:
 
 def parse_identity(tex_content: str) -> Dict[str, str]:
     """Extract contact email, phone, and profile links from the header."""
+    tex_content = strip_latex_comments(tex_content)
     identity: Dict[str, str] = {}
     doc_match = re.search(r"\\begin\{document\}([\s\S]*?)\\section", tex_content)
     header = doc_match.group(1) if doc_match else tex_content[:1500]
@@ -212,9 +240,13 @@ def parse_identity(tex_content: str) -> Dict[str, str]:
     if email_m:
         identity["email"] = email_m.group(1).strip()
 
-    phone_m = re.search(r"(\+\d[\d\s-]{8,}\d)", header)
-    if phone_m:
-        identity["phone"] = re.sub(r"\s+", " ", phone_m.group(1).strip())
+    tel_m = re.search(r"\\href\{tel:[^}]+\}\{([^}]+)\}", header)
+    if tel_m:
+        identity["phone"] = re.sub(r"\s+", " ", clean_latex(tel_m.group(1)))
+    else:
+        phone_m = re.search(r"(\+\d[\d\s-]{8,}\d)", header)
+        if phone_m:
+            identity["phone"] = re.sub(r"\s+", " ", phone_m.group(1).strip())
 
     for href, label in re.findall(r"\\href\{([^}]+)\}\{([^}]+)\}", header):
         lbl = label.strip().lower()
@@ -360,6 +392,7 @@ def parse_experiences(raw: str) -> List[Dict[str, object]]:
                     results.append(
                         {
                             "club": club,
+                            "club_period": period,
                             "period": rperiod or period,
                             "title": rtitle,
                             "location": location,
@@ -370,6 +403,7 @@ def parse_experiences(raw: str) -> List[Dict[str, object]]:
                 results.append(
                     {
                         "club": club,
+                        "club_period": period,
                         "period": period,
                         "title": title,
                         "location": location,
@@ -390,6 +424,7 @@ def parse_experiences(raw: str) -> List[Dict[str, object]]:
         results.append(
             {
                 "club": clean_latex(m.group(1)),
+                "club_period": clean_latex(m.group(2)),
                 "period": clean_latex(m.group(2)),
                 "title": clean_latex(m.group(3)),
                 "location": clean_latex(m.group(4)),
@@ -538,31 +573,64 @@ def format_club_ts(club: str, location: str, period: str, roles: List[Dict[str, 
 
 
 def sync_identity(site_content: str, identity: Dict[str, str]) -> Tuple[str, int]:
-    """Update email, phone, github, linkedin, leetcode inside identity: { ... }."""
+    """Update email, phone, github, linkedin, leetcode inside identity and contact.socials."""
     changes = 0
-    m = re.search(r"(\bidentity:\s*\{)", site_content)
-    if not m:
-        return site_content, 0
-    open_idx = site_content.index("{", m.start())
-    close_idx = find_matching_bracket(site_content, open_idx, "{", "}")
-    if close_idx == -1:
-        return site_content, 0
+    # Anchor past `export interface Site { identity: { ... } }` so we only edit the runtime object.
+    export_idx = site_content.find("export const site")
+    search_start = export_idx if export_idx != -1 else 0
+    m = re.search(r"(\bidentity:\s*\{)", site_content[search_start:])
+    if m:
+        open_idx = site_content.index("{", search_start + m.start())
+        close_idx = find_matching_bracket(site_content, open_idx, "{", "}")
+        if close_idx != -1:
+            block = site_content[open_idx : close_idx + 1]
+            updated = block
+            for field in ("email", "phone", "github", "linkedin", "leetcode"):
+                if field not in identity:
+                    continue
+                new_val = ts_str(identity[field])
+                pat = re.compile(rf'(\b{field}:\s*)"(?:\\.|[^"\\])*"')
+                new_updated, n = pat.subn(
+                    lambda fm, v=new_val: f"{fm.group(1)}{v}", updated, count=1
+                )
+                if n and new_updated != updated:
+                    print(f"Updating identity.{field} -> {new_val}")
+                    updated = new_updated
+                    changes += 1
 
-    block = site_content[open_idx : close_idx + 1]
-    updated = block
-    for field in ("email", "phone", "github", "linkedin", "leetcode"):
-        if field not in identity:
-            continue
-        new_val = ts_str(identity[field])
-        pat = re.compile(rf'(\b{field}:\s*)"[^"]*"')
-        new_updated, n = pat.subn(lambda fm, v=new_val: f"{fm.group(1)}{v}", updated, count=1)
-        if n and new_updated != updated:
-            print(f"Updating identity.{field} -> {new_val}")
-            updated = new_updated
-            changes += 1
+            if updated != block:
+                site_content = site_content[:open_idx] + updated + site_content[close_idx + 1 :]
 
-    if updated != block:
-        site_content = site_content[:open_idx] + updated + site_content[close_idx + 1 :]
+    # Keep contact.socials hrefs aligned with identity URLs
+    cm = re.search(r"(\bsocials:\s*\[)", site_content)
+    if cm:
+        s_open = site_content.index("[", cm.start())
+        s_close = find_matching_bracket(site_content, s_open, "[", "]")
+        if s_close != -1:
+            socials_block = site_content[s_open : s_close + 1]
+            updated_socials = socials_block
+            for label_key in ("github", "linkedin", "leetcode"):
+                if label_key not in identity:
+                    continue
+                new_url = ts_str(identity[label_key])
+                spat = re.compile(
+                    rf'(label:\s*"{label_key}"\s*,\s*href:\s*)"(?:\\.|[^"\\])*"',
+                    re.IGNORECASE,
+                )
+                new_s, n = spat.subn(
+                    lambda fm, v=new_url: f"{fm.group(1)}{v}",
+                    updated_socials,
+                    count=1,
+                )
+                if n and new_s != updated_socials:
+                    print(f"Updating contact.socials.{label_key} -> {new_url}")
+                    updated_socials = new_s
+                    changes += 1
+            if updated_socials != socials_block:
+                site_content = (
+                    site_content[:s_open] + updated_socials + site_content[s_close + 1 :]
+                )
+
     return site_content, changes
 
 
@@ -623,6 +691,26 @@ def sync_education(site_content: str, edu_entries: List[Dict[str, str]]) -> Tupl
 
     if new_arr != academy_arr:
         site_content = site_content[:open_idx] + new_arr + site_content[close_idx + 1 :]
+
+    # Keep hero careerStats CGPA aligned with university CGPA
+    uni_cgpa = next((e["cgpa"] for e in edu_entries if e.get("cgpa")), "")
+    if uni_cgpa:
+        cs_m = re.search(r"(\bcareerStats:\s*\[)", site_content)
+        if cs_m:
+            cs_open = site_content.index("[", cs_m.start())
+            cs_close = find_matching_bracket(site_content, cs_open, "[", "]")
+            if cs_close != -1:
+                cs_block = site_content[cs_open : cs_close + 1]
+                cgpa_stat_pat = re.compile(
+                    r'(\{\s*value:\s*")([^"]*)("\s*,\s*label:\s*"CGPA"\s*\})'
+                )
+                csm = cgpa_stat_pat.search(cs_block)
+                if csm and csm.group(2) != uni_cgpa:
+                    print(f"Updating careerStats CGPA: {csm.group(2)} -> {uni_cgpa}")
+                    new_cs = cs_block[: csm.start(2)] + uni_cgpa + cs_block[csm.end(2) :]
+                    site_content = site_content[:cs_open] + new_cs + site_content[cs_close + 1 :]
+                    changes += 1
+
     return site_content, changes
 
 
@@ -705,7 +793,7 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
     new_exp_array = exp_array
     for start, end in reversed(club_spans):
         club_obj = new_exp_array[start : end + 1]
-        club_m = re.search(r'club:\s*"([^"]*)"', club_obj)
+        club_m = re.search(r'club:\s*"((?:\\.|[^"\\])*)"', club_obj)
         if not club_m:
             continue
         club_key = normalize_key(club_m.group(1))
@@ -740,8 +828,8 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
         for role_idx in range(len(role_spans) - 1, -1, -1):
             r_start, r_end = role_spans[role_idx]
             role_obj = new_roles_array[r_start : r_end + 1]
-            title_m = re.search(r'title:\s*"([^"]*)"', role_obj)
-            period_m = re.search(r'period:\s*"([^"]*)"', role_obj)
+            title_m = re.search(r'title:\s*"((?:\\.|[^"\\])*)"', role_obj)
+            period_m = re.search(r'period:\s*"((?:\\.|[^"\\])*)"', role_obj)
             matched_idx = None
 
             # 1. Exact/strong title word overlap
@@ -811,16 +899,18 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                     changes += 1
 
             new_title = str(matched_role.get("title") or "").strip()
-            if new_title and title_m:
-                old_title = title_m.group(1)
-                if normalize_key(old_title) != normalize_key(new_title):
-                    print(f"Updating designation for {club_m.group(1)}: {old_title} -> {new_title}")
-                    updated_role = (
-                        updated_role[: title_m.start(1)]
-                        + json.dumps(new_title, ensure_ascii=False)[1:-1]
-                        + updated_role[title_m.end(1) :]
-                    )
-                    changes += 1
+            if new_title:
+                cur_title_m = re.search(r'title:\s*"((?:\\.|[^"\\])*)"', updated_role)
+                if cur_title_m:
+                    old_title = cur_title_m.group(1)
+                    if normalize_key(old_title) != normalize_key(new_title):
+                        print(f"Updating designation for {club_m.group(1)}: {old_title} -> {new_title}")
+                        updated_role = (
+                            updated_role[: cur_title_m.start(1)]
+                            + json.dumps(new_title, ensure_ascii=False)[1:-1]
+                            + updated_role[cur_title_m.end(1) :]
+                        )
+                        changes += 1
 
             if updated_role != role_obj:
                 new_roles_array = (
@@ -843,8 +933,24 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                 "[\n" + "".join(new_role_entries) + new_roles_array[1:].lstrip("\n")
             )
 
+        updated_club = club_obj
         if new_roles_array != roles_array:
             updated_club = club_obj[:r_open] + new_roles_array + club_obj[r_close + 1 :]
+
+        new_club_period = str(resume_roles[0].get("club_period") or "").strip()
+        if new_club_period:
+            cp_m = re.search(r'(period:\s*")((?:\\.|[^"\\])*)(")', updated_club)
+            if cp_m and cp_m.start() < updated_club.find("roles:"):
+                if cp_m.group(2) != new_club_period:
+                    print(f"Updating club period for {club_m.group(1)}: {cp_m.group(2)} -> {new_club_period}")
+                    updated_club = (
+                        updated_club[: cp_m.start(2)]
+                        + json.dumps(new_club_period, ensure_ascii=False)[1:-1]
+                        + updated_club[cp_m.end(2) :]
+                    )
+                    changes += 1
+
+        if updated_club != club_obj:
             new_exp_array = new_exp_array[:start] + updated_club + new_exp_array[end + 1 :]
 
     new_club_entries = []
@@ -854,7 +960,7 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
         roles = grouped[club_key]
         club_name = str(roles[0]["club"])
         location = str(roles[0].get("location") or "")
-        period = str(roles[0].get("period") or "")
+        period = str(roles[0].get("club_period") or roles[0].get("period") or "")
         print(f"Adding new company/club from resume: {club_name}")
         new_club_entries.append(format_club_ts(club_name, location, period, roles))
         changes += 1
@@ -912,8 +1018,12 @@ def sync_projects(site_content: str, projects: List[Dict[str, object]]) -> Tuple
 
         if not match:
             continue
-        matched_repos.add(normalize_url(str(match["repo"])))
-        matched_titles.add(normalize_key(str(match["title"])))
+        rp_repo_norm = normalize_url(str(match["repo"]))
+        rp_title_norm = normalize_key(str(match["title"]))
+        if rp_repo_norm:
+            matched_repos.add(rp_repo_norm)
+        if rp_title_norm:
+            matched_titles.add(rp_title_norm)
         bullets = match.get("bullets") or []
         if not bullets:
             continue
@@ -941,7 +1051,9 @@ def sync_projects(site_content: str, projects: List[Dict[str, object]]) -> Tuple
     for rp in projects:
         repo_norm = normalize_url(str(rp["repo"]))
         title_norm = normalize_key(str(rp["title"]))
-        if repo_norm in matched_repos or title_norm in matched_titles:
+        if (repo_norm and repo_norm in matched_repos) or (
+            title_norm and title_norm in matched_titles
+        ):
             continue
         print(f"Adding new project from resume: {rp['title']}")
         bullets = list(rp.get("bullets") or [])
@@ -1006,15 +1118,21 @@ def sync_dynamic_skills(site_content: str, skills_map: Dict[str, List[str]]) -> 
         if m:
             prefix, current_block, suffix = m.group(1), m.group(2), m.group(3)
             existing_items = {
-                s.strip().lower()
-                for s in re.findall(r'"([^"]*)"', current_block)
+                normalize_skill_key(s)
+                for s in re.findall(r'"((?:\\.|[^"\\])*)"', current_block)
                 if s.strip()
             }
-            to_add = [item for item in items if item.lower() not in existing_items]
+            to_add = [
+                item
+                for item in items
+                if normalize_skill_key(item) not in existing_items
+            ]
             if to_add:
                 print(f"Dynamically adding to skill group '{target_group}': {to_add}")
                 new_items_code = "".join(f"        {ts_str(item)},\n" for item in to_add)
                 clean_current = current_block.rstrip()
+                if clean_current and not clean_current.endswith(","):
+                    clean_current += ","
                 updated_block = (
                     (clean_current + "\n" if clean_current else "\n")
                     + new_items_code

@@ -56,11 +56,11 @@
         if (editor) return editor.getValue();
       } catch (e) {}
     }
-    // 3. Fallback warning if editor is virtualized without cmView access
+    // 3. Abort instead of reading partial visible .cm-line nodes (avoids truncating main.tex)
     if (cm) {
       const lines = cm.querySelectorAll('.cm-line');
       if (lines.length > 0) {
-        console.warn('[Portfolio Sync] Using visible .cm-line fallback (may miss off-screen lines if editor is virtualized).');
+        console.warn('[Portfolio Sync] CodeMirror state (cmView) unavailable; aborting rather than pushing only visible lines.');
       }
     }
     return null;
@@ -127,6 +127,19 @@
               '). Clear saved token and re-enter it?'
           );
           if (reset) GM_setValue('gh_token', '');
+          return;
+        }
+
+        if (res.status !== 200 && res.status !== 404) {
+          if (btn) btn.innerText = '❌ Fetch Error';
+          alert(
+            'GitHub returned HTTP ' +
+              res.status +
+              ' while checking ' +
+              FILE_PATH +
+              '. Aborting sync to avoid overwriting blindly.\n\n' +
+              res.responseText
+          );
           return;
         }
 
