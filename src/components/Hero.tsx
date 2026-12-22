@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 import { site } from "../data/site";
 import {
   CARD_FINISHES,
@@ -52,12 +55,40 @@ export default function Hero() {
 
     const ctx = gsap.context(() => {
       gsap.from("[data-hero-stagger]", {
-        y: 22,
+        y: 26,
         opacity: 0,
-        duration: 0.6,
+        duration: 0.65,
         ease: "power3.out",
         stagger: 0.065,
         clearProps: "transform,opacity",
+      });
+
+      // Scroll-linked 3D Hero zoom & camera-fly-through exit (smooth scrub).
+      gsap.to(".hero__copy", {
+        y: -54,
+        opacity: 0.25,
+        scale: 0.96,
+        ease: "none",
+        scrollTrigger: {
+          trigger: scope.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.6,
+        },
+      });
+      gsap.to(".hero__stage", {
+        y: -36,
+        scale: 1.07,
+        rotateX: 8,
+        rotateY: -6,
+        transformPerspective: 1100,
+        ease: "none",
+        scrollTrigger: {
+          trigger: scope.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.6,
+        },
       });
     }, scope);
     return () => ctx.revert();

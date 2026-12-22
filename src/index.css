@@ -2753,18 +2753,42 @@ button {
   }
 }
 
-/* ── 10. Reveal animation states ─────────────────────────────────────────── */
+/* ── Procedural 3D Stadium WebGL Layer ────────────────────────────────────── */
+.stadium3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.9;
+  transition: opacity 0.4s ease;
+}
+main,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+.stadium3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-theme="light"] .stadium3d {
+  opacity: 0.78;
+}
+
+/* ── 10. Reveal animation states (true 3D perspective fly-in) ─────────────── */
 .reveal {
   opacity: 0;
-  transform: translateY(24px) scale(0.98);
+  transform: perspective(1100px) translateY(34px) rotateX(10deg) scale(0.96);
+  transform-origin: center top;
   will-change: transform, opacity;
 }
 .reveal.is-in {
   opacity: 1;
-  transform: none;
+  transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
   transition:
-    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── 11. Reduced motion & responsive ─────────────────────────────────────── */
