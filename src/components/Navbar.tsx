@@ -122,6 +122,15 @@ export default function Navbar() {
             })}
           </ul>
           </nav>
+          <button
+            type="button"
+            className="nav__cmd"
+            onClick={() => window.dispatchEvent(new CustomEvent("airyanfc:cmd"))}
+            aria-label="Open command menu (Cmd+K)"
+            title="Quick jump & actions (⌘K)"
+          >
+            <kbd>⌘K</kbd>
+          </button>
           <EasterEggButton />
           <ThemeToggle />
         </div>

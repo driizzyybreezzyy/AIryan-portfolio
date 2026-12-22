@@ -1,4 +1,5 @@
 import { site } from "../data/site";
+import LiveClock from "./LiveClock";
 
 export default function Footer() {
   return (
@@ -9,7 +10,10 @@ export default function Footer() {
             <span className="crest__ai">AI</span>ryan FC
           </span>
           <span className="footer__tagline">{site.identity.tagline}</span>
-          <span className="footer__copy">© 2026 {site.identity.name}</span>
+          <div className="footer__meta">
+            <span className="footer__copy">© 2026 {site.identity.name}</span>
+            <LiveClock />
+          </div>
         </div>
         <nav className="footer__nav" aria-label="Footer">
           {site.nav.map((link) => (

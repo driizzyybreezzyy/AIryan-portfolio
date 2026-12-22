@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import { site } from "../data/site";
 import {
@@ -35,6 +35,16 @@ export default function Hero() {
       /* ignore */
     }
   };
+
+  // Allow switching card finish live from the ⌘K command palette.
+  useEffect(() => {
+    const onFinish = (e: Event) => {
+      const id = (e as CustomEvent<CardFinishId>).detail;
+      if (id && id in CARD_FINISHES) selectFinish(id);
+    };
+    window.addEventListener("airyanfc:finish", onFinish);
+    return () => window.removeEventListener("airyanfc:finish", onFinish);
+  }, []);
 
   useLayoutEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
