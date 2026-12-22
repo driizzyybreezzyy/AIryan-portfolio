@@ -3516,18 +3516,11 @@ button {
   border: 0.45cqw solid #0b3d91;
   transform: translate(-50%, -50%);
 }
-.futcard__crest {
-  width: 8.4cqw;
-  height: 8.4cqw;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 4.5cqw;
-  letter-spacing: 0.04em;
-  color: var(--fut-ink);
-  border: 0.6cqw solid var(--fut-rule);
-  background: rgba(0, 0, 0, 0.14);
+.futcard__mini-crest {
+  width: 9.8cqw;
+  height: 9.8cqw;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 .futcard__photo {
   position: absolute;
@@ -3919,58 +3912,52 @@ button {
   }
 }
 
-/* ── Vertical Left Social Rail (inspired by pateladitya.dev) ──────────────── */
-.socialrail {
-  position: fixed;
-  left: 20px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 40;
-  display: none;
-  flex-direction: column;
+/* ── Clean Inline Hero Social Bar (replaces shabby edge rail) ─────────────── */
+.hero__socials {
+  display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 22px;
 }
-@media (min-width: 1320px) {
-  .socialrail {
-    display: flex;
-  }
-}
-.socialrail__label {
+.hsocial {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--font-body);
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  opacity: 0.72;
+  padding: 4px 0;
+  position: relative;
+  transition: color 0.22s ease, transform 0.22s ease;
 }
-.socialrail__line {
-  width: 1px;
-  height: 52px;
-  background: var(--line);
+.hsocial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s var(--ease);
 }
-.socialrail__list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-.socialrail__link {
-  display: block;
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-.socialrail__link:hover {
+.hsocial:hover {
   color: var(--gold);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
+}
+.hsocial:hover::after {
+  transform: scaleX(1);
+}
+[data-theme="light"] .hsocial:hover {
+  color: var(--pitch);
+}
+[data-theme="light"] .hsocial::after {
+  background: var(--pitch);
 }
 
 /* ── Navbar ⌘K Command Trigger ────────────────────────────────────────────── */

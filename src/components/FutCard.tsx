@@ -134,13 +134,26 @@ export default function FutCard({
         <path d={SHIELD_PATH} fill={`url(#pat-${uid})`} />
         <path d={SHIELD_PATH} fill={`url(#spot-${uid})`} />
 
-        {/* Subtle geometric sunburst rays behind portrait */}
+        {/* Subtle geometric sunburst rays + engraved AI watermark behind portrait */}
         <g clipPath={`url(#clip-${uid})`} opacity={t.lightSurface ? "0.14" : "0.18"}>
           <polygon points="270,180 60,0 180,0" fill={t.borderLight} />
           <polygon points="270,180 360,0 480,0" fill={t.borderLight} />
           <polygon points="270,180 540,120 540,260" fill={t.accent} />
           <polygon points="270,180 0,140 0,280" fill={t.accent} />
         </g>
+        <text
+          x="295"
+          y="355"
+          textAnchor="middle"
+          fontFamily="'Bebas Neue', sans-serif"
+          fontSize="210"
+          letterSpacing="8"
+          fill={t.lightSurface ? "#000000" : "#ffffff"}
+          opacity="0.045"
+          clipPath={`url(#clip-${uid})`}
+        >
+          AI
+        </text>
 
         {/* Outer bevel & fine inner hairline */}
         <path
@@ -178,7 +191,38 @@ export default function FutCard({
             <span className="futcard__chakra" aria-hidden="true" />
           </span>
           <span className="futcard__rule futcard__rule--short" aria-hidden="true" />
-          <span className="futcard__crest" aria-hidden="true">AI</span>
+          {/* Matching mini AIryan FC club crest emblem */}
+          <svg className="futcard__mini-crest" viewBox="0 0 64 64" aria-hidden="true">
+            <path
+              d="M32 1.5 L33.4 4.4 L36.6 4.7 L34.2 6.8 L34.9 10 L32 8.2 L29.1 10 L29.8 6.8 L27.4 4.7 L30.6 4.4 Z"
+              fill={t.ink}
+            />
+            <path
+              d="M32 8 L53 15 V32.5 C53 46.2 43.2 54.8 32 59.2 C20.8 54.8 11 46.2 11 32.5 V15 Z"
+              fill="rgba(0,0,0,0.16)"
+              stroke={t.ink}
+              strokeWidth="3.2"
+            />
+            <text
+              x="32"
+              y="38.5"
+              textAnchor="middle"
+              fontFamily="'Bebas Neue', sans-serif"
+              fontWeight="800"
+              fontSize="20"
+              fill={t.ink}
+            >
+              AI
+            </text>
+            <path
+              d="M25 45 L32 49.5 L39 45"
+              fill="none"
+              stroke={t.ink}
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </div>
 
         {/* Feathered real portrait blending seamlessly into the shield */}

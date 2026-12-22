@@ -14,7 +14,6 @@ import PitchRipple from "./components/PitchRipple";
 import ScrollProgress from "./components/ScrollProgress";
 import KickableBall from "./components/KickableBall";
 import KonamiEgg from "./components/KonamiEgg";
-import SocialRail from "./components/SocialRail";
 import CommandPalette from "./components/CommandPalette";
 
 export default function App() {
@@ -29,7 +28,6 @@ export default function App() {
       <div className="grain" aria-hidden="true" />
       <PitchRipple />
       <CustomCursor />
-      <SocialRail />
       <CommandPalette />
       <ScrollProgress />
       <KickableBall />

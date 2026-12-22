@@ -1,13 +1,31 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="fc-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#E9C46A"/>
-      <stop offset="1" stop-color="#1FB257"/>
+    <linearGradient id="g" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4D685" />
+      <stop offset="55%" stop-color="#E9C46A" />
+      <stop offset="100%" stop-color="#1FB257" />
     </linearGradient>
+    <linearGradient id="bg" x1="12" y1="10" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#143224" />
+      <stop offset="100%" stop-color="#070C09" />
+    </linearGradient>
+    <clipPath id="sc">
+      <path d="M32 9 L50 15.5 V32.5 C50 44.5 41.5 52 32 55.8 C22.5 52 14 44.5 14 32.5 V15.5 Z" />
+    </clipPath>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#0A0F0C"/>
-  <!-- original AIryan FC crest: a shield outline -->
-  <path d="M32 8 L52 16 V32 C52 46 43 54 32 58 C21 54 12 46 12 32 V16 Z" stroke="url(#fc-g)" stroke-width="3" fill="rgba(31,178,87,0.10)"/>
-  <text x="32" y="40" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="url(#fc-g)">AI</text>
+  <!-- Championship star above shield -->
+  <path d="M32 1.2 L33.4 4.3 L36.8 4.6 L34.2 6.8 L35 10.1 L32 8.3 L29 10.1 L29.8 6.8 L27.2 4.6 L30.6 4.3 Z" fill="#F4D685" />
+  <!-- Outer shield bevel -->
+  <path d="M32 8 L53 15 V32.5 C53 46.2 43.2 54.8 32 59.2 C20.8 54.8 11 46.2 11 32.5 V15 Z" fill="url(#bg)" stroke="url(#g)" stroke-width="2.6" />
+  <!-- Diagonal club sash -->
+  <g clip-path="url(#sc)">
+    <polygon points="10,42 54,14 54,23 10,51" fill="#1FB257" opacity="0.28" />
+    <line x1="14" y1="22" x2="50" y2="22" stroke="#E9C46A" stroke-width="0.9" opacity="0.4" />
+  </g>
+  <!-- Inner hairline frame -->
+  <path d="M32 12 L49 17.8 V32.4 C49 43.4 41.2 50.4 32 54 C22.8 50.4 15 43.4 15 32.4 V17.8 Z" fill="none" stroke="rgba(244,214,133,0.34)" stroke-width="0.9" />
+  <!-- Sharp AI monogram -->
+  <text x="32" y="38.5" text-anchor="middle" font-family="Arial Narrow, Impact, sans-serif" font-weight="800" font-size="18.5" letter-spacing="0.5" fill="#F6F8F4">AI</text>
+  <!-- Bottom chevron pitch accent -->
+  <path d="M25 44.5 L32 49 L39 44.5" fill="none" stroke="#E9C46A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
