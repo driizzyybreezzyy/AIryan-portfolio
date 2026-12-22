@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """
 sync_resume_context.py
-Contextual sync engine that reads `resume/main.tex` and keeps `src/data/site.ts`
-aligned in the AIryan FC portfolio while preserving FUT/sports theming, ratings,
-badges, portfolio-only entries, and TypeScript interfaces.
+Template-agnostic contextual sync engine that reads `resume/main.tex` and keeps
+`src/data/site.ts` aligned in the AIryan FC portfolio while preserving FUT/sports
+theming, ratings, badges, portfolio-only entries, and TypeScript interfaces.
+
+Supports BOTH common LaTeX resume layouts:
+  1. Single-file `extarticle` (`\\experience{...}`, `\\begin{itemize} \\item ...`)
+  2. Jake's Resume / `article` (`\\resumeSubheading`, `\\resumeProjectHeading`,
+     `\\resumeItem{...}`, and `minipage` skills columns)
 
 Runs 100% offline with zero external paid APIs.
 """
@@ -24,47 +29,134 @@ def ts_str(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def normalize_url(url: str) -> str:
+    return url.strip().rstrip("/").lower()
+
+
+def normalize_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def find_matching_bracket(text: str, open_idx: int, open_ch: str, close_ch: str) -> int:
+    """Find matching closing bracket index while ignoring quoted strings."""
+    depth = 0
+    in_str: Optional[str] = None
+    escaped = False
+    for i in range(open_idx, len(text)):
+        ch = text[i]
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == in_str:
+                in_str = None
+            continue
+        if ch in ('"', "'", "`"):
+            in_str = ch
+        elif ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def extract_brace_group(text: str, start_idx: int) -> Tuple[Optional[str], int]:
+    """Read a balanced {...} group starting at or after start_idx (skipping whitespace)."""
+    i = start_idx
+    while i < len(text) and text[i].isspace():
+        i += 1
+    if i >= len(text) or text[i] != "{":
+        return None, start_idx
+    depth = 0
+    escaped = False
+    for j in range(i, len(text)):
+        ch = text[j]
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\":
+            escaped = True
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i + 1 : j], j + 1
+    return None, start_idx
+
+
 def clean_latex(text: str) -> str:
     """Strip common LaTeX formatting commands while retaining clean plain text."""
-    # Remove full-line comments
     lines = [line for line in text.splitlines() if not line.strip().startswith("%")]
     text = "\n".join(lines)
-    # Remove inline unescaped % comments
     text = re.sub(r"(?<!\\)%.*$", "", text, flags=re.MULTILINE)
-    # Unescape common LaTeX symbols
     text = (
-        text.replace(r"\&", "&")
+        text.replace(r"$\to$", "→")
+        .replace(r"\to", "→")
+        .replace(r"$|$", "|")
+        .replace(r"\textbar", "|")
+        .replace(r"\&", "&")
         .replace(r"\%", "%")
         .replace(r"\$", "$")
         .replace(r"\_", "_")
         .replace(r"\#", "#")
         .replace(r"\quad", " ")
-        .replace(r"~", " ")
+        .replace("~", " ")
         .replace("--", "–")
     )
-    # Unwrap formatting commands (iterate to handle simple nesting)
-    for _ in range(3):
+    # Remove environment wrappers that can leak into section tails
+    text = re.sub(r"\\begin\{minipage\}(?:\[[^\]]*\])?\{[^}]*\}", "", text)
+    text = text.replace(r"\end{minipage}", "")
+    text = re.sub(r"\\(?:small|large|Large|LARGE|normalsize|noindent|hfill|centering)\b", " ", text)
+    text = re.sub(r"\\hspace\*?\{[^}]*\}", " ", text)
+    text = re.sub(r"\\vspace\*?\{[^}]*\}", " ", text)
+    text = re.sub(r"\\fa[A-Za-z]+\*?", " ", text)
+    # Unwrap formatting commands (iterate to handle nesting)
+    for _ in range(4):
         text = re.sub(r"\\href\{([^{}]+)\}\{([^{}]+)\}", r"\2", text)
         text = re.sub(r"\\textbf\{([^{}]+)\}", r"\1", text)
         text = re.sub(r"\\textit\{([^{}]+)\}", r"\1", text)
         text = re.sub(r"\\underline\{([^{}]+)\}", r"\1", text)
         text = re.sub(r"\\emph\{([^{}]+)\}", r"\1", text)
-    text = re.sub(r"\\vspace\{[^}]*\}", "", text)
     text = re.sub(r"\\\\\[[^\]]*\]", " ", text)
     text = text.replace("\\\\", " ")
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
 
-def extract_itemize_bullets(block: str) -> List[str]:
-    """Extract cleaned bullet strings from a LaTeX itemize environment."""
+def extract_bullets(block: str) -> List[str]:
+    """Extract bullets from either \\resumeItem{...} or \\begin{itemize} \\item ..."""
+    bullets: List[str] = []
+
+    # Format A: \resumeItem{...} (supports nested braces cleanly)
+    pos = 0
+    while True:
+        idx = block.find(r"\resumeItem{", pos)
+        if idx == -1:
+            break
+        # Ensure we didn't match \resumeItemListStart / \resumeItemListEnd
+        content, end_pos = extract_brace_group(block, idx + len(r"\resumeItem"))
+        if content is not None:
+            cleaned = clean_latex(content)
+            if cleaned:
+                bullets.append(cleaned)
+            pos = end_pos
+        else:
+            pos = idx + len(r"\resumeItem{")
+
+    if bullets:
+        return bullets
+
+    # Format B: \begin{itemize} ... \item ... \end{itemize}
     m = re.search(r"\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}", block)
     if not m:
         return []
     inner = m.group(1)
-    parts = re.split(r"\\item\b", inner)[1:]
-    bullets = []
-    for part in parts:
+    for part in re.split(r"\\item\b", inner)[1:]:
         cleaned = clean_latex(part)
         if cleaned:
             bullets.append(cleaned)
@@ -95,6 +187,21 @@ def parse_latex_sections(tex_content: str) -> Dict[str, str]:
     return sections
 
 
+def find_section(sections: Dict[str, str], *candidates: str) -> Optional[str]:
+    """Case-insensitive lookup for a section by one or more candidate names."""
+    lowered = {k.strip().lower(): v for k, v in sections.items()}
+    for cand in candidates:
+        key = cand.strip().lower()
+        if key in lowered:
+            return lowered[key]
+    for cand in candidates:
+        key = cand.strip().lower()
+        for sec_name, body in lowered.items():
+            if key in sec_name:
+                return body
+    return None
+
+
 def parse_identity(tex_content: str) -> Dict[str, str]:
     """Extract contact email, phone, and profile links from the header."""
     identity: Dict[str, str] = {}
@@ -122,8 +229,38 @@ def parse_identity(tex_content: str) -> Dict[str, str]:
 
 
 def parse_education(raw: str) -> List[Dict[str, str]]:
-    """Dynamically extract education entries (school name, CGPA, period) from LaTeX."""
-    entries = []
+    """Dynamically extract education entries from either template style."""
+    entries: List[Dict[str, str]] = []
+
+    # Format A: \resumeSubheading{school}{period}{detail}{location}
+    pos = 0
+    found_sub = False
+    while True:
+        idx = raw.find(r"\resumeSubheading", pos)
+        if idx == -1:
+            break
+        found_sub = True
+        cursor = idx + len(r"\resumeSubheading")
+        school_raw, cursor = extract_brace_group(raw, cursor)
+        period_raw, cursor = extract_brace_group(raw, cursor)
+        detail_raw, cursor = extract_brace_group(raw, cursor)
+        _, cursor = extract_brace_group(raw, cursor)
+        if school_raw:
+            school_name = clean_latex(school_raw).split(",")[0].strip()
+            cgpa_m = re.search(r"CGPA:\s*([0-9.]+)", clean_latex(detail_raw or ""), re.IGNORECASE)
+            entries.append(
+                {
+                    "school_match": normalize_key(school_name),
+                    "cgpa": cgpa_m.group(1).strip() if cgpa_m else "",
+                    "period": clean_latex(period_raw or ""),
+                }
+            )
+        pos = cursor
+
+    if found_sub:
+        return entries
+
+    # Format B: single-file extarticle \textbf{School} ... CGPA: ...
     school_m = re.search(r"\\textbf\{([^{}]+)\}", raw)
     cgpa_m = re.search(r"CGPA:\s*(?:\\textbf\{)?([0-9.]+)\}?", raw, re.IGNORECASE)
     period_m = re.search(r"(\d{4}\s*(?:--|-|–)\s*(?:\d{4}|Present))", raw, re.IGNORECASE)
@@ -141,26 +278,112 @@ def parse_education(raw: str) -> List[Dict[str, str]]:
 
 def parse_publications(raw: str) -> List[Dict[str, str]]:
     """Extract publication title + URL pairs from \\section{Publications}."""
-    pubs = []
-    for href, raw_title in re.findall(r"\\href\{([^}]+)\}\{([^}]+)\}", raw):
-        title_clean = clean_latex(raw_title)
-        org = "Published"
-        if " – " in title_clean:
-            title_part, venue = title_clean.rsplit(" – ", 1)
-            title_clean = title_part.strip()
-            org = f"Published · {venue.strip()}"
-        pubs.append({"title": title_clean, "org": org, "href": href.strip()})
+    pubs: List[Dict[str, str]] = []
+    pos = 0
+    while True:
+        idx = raw.find(r"\href", pos)
+        if idx == -1:
+            break
+        cursor = idx + len(r"\href")
+        href, cursor = extract_brace_group(raw, cursor)
+        raw_title, cursor = extract_brace_group(raw, cursor)
+        if href and raw_title:
+            title_clean = clean_latex(raw_title)
+            # Check trailing venue after closing brace on same line, e.g. " -- ScienceDirect"
+            line_end = raw.find("\n", cursor)
+            tail = raw[cursor : line_end if line_end != -1 else len(raw)]
+            tail_clean = clean_latex(tail)
+            org = "Published"
+            if " – " in title_clean:
+                title_clean, venue = title_clean.rsplit(" – ", 1)
+                org = f"Published · {venue.strip()}"
+            elif tail_clean.startswith("–"):
+                org = f"Published · {tail_clean.lstrip('–').strip()}"
+            pubs.append({"title": title_clean.strip(), "org": org, "href": href.strip()})
+        pos = cursor
     return pubs
 
 
 def parse_experiences(raw: str) -> List[Dict[str, object]]:
-    """Parse \\experience{club}{period}{title}{location} blocks + itemize bullets."""
+    """Parse both \\resumeSubheading (with optional \\resumeProjectHeading sub-roles) and \\experience."""
+    results: List[Dict[str, object]] = []
+
+    # Format A: \resumeSubheading{club}{period}{title_or_empty}{location}
+    sub_positions: List[Tuple[int, int, str, str, str, str]] = []
+    pos = 0
+    while True:
+        idx = raw.find(r"\resumeSubheading", pos)
+        if idx == -1:
+            break
+        cursor = idx + len(r"\resumeSubheading")
+        club, cursor = extract_brace_group(raw, cursor)
+        period, cursor = extract_brace_group(raw, cursor)
+        title, cursor = extract_brace_group(raw, cursor)
+        location, cursor = extract_brace_group(raw, cursor)
+        if club is not None:
+            sub_positions.append(
+                (
+                    idx,
+                    cursor,
+                    clean_latex(club),
+                    clean_latex(period or ""),
+                    clean_latex(title or ""),
+                    clean_latex(location or ""),
+                )
+            )
+        pos = cursor
+
+    if sub_positions:
+        for i, (_, end_hdr, club, period, title, location) in enumerate(sub_positions):
+            block_end = sub_positions[i + 1][0] if i + 1 < len(sub_positions) else len(raw)
+            block = raw[end_hdr:block_end]
+
+            # Check if this company contains nested \resumeProjectHeading sub-roles
+            proj_roles: List[Tuple[int, int, str, str]] = []
+            ppos = 0
+            while True:
+                pidx = block.find(r"\resumeProjectHeading", ppos)
+                if pidx == -1:
+                    break
+                pcur = pidx + len(r"\resumeProjectHeading")
+                rtitle, pcur = extract_brace_group(block, pcur)
+                rperiod, pcur = extract_brace_group(block, pcur)
+                if rtitle is not None:
+                    proj_roles.append(
+                        (pidx, pcur, clean_latex(rtitle), clean_latex(rperiod or ""))
+                    )
+                ppos = pcur
+
+            if proj_roles:
+                for j, (_, r_end, rtitle, rperiod) in enumerate(proj_roles):
+                    r_block_end = proj_roles[j + 1][0] if j + 1 < len(proj_roles) else len(block)
+                    results.append(
+                        {
+                            "club": club,
+                            "period": rperiod or period,
+                            "title": rtitle,
+                            "location": location,
+                            "bullets": extract_bullets(block[r_end:r_block_end]),
+                        }
+                    )
+            else:
+                results.append(
+                    {
+                        "club": club,
+                        "period": period,
+                        "title": title,
+                        "location": location,
+                        "bullets": extract_bullets(block),
+                    }
+                )
+        return results
+
+    # Format B: \experience{club}{period}{title}{location}
     exp_pattern = re.compile(
         r"\\experience\s*\{([^{}]*)\}\s*\{([^{}]*)\}\s*\{([^{}]*)\}\s*\{([^{}]*)\}",
         re.MULTILINE,
     )
     matches = list(exp_pattern.finditer(raw))
-    results: List[Dict[str, object]] = []
     for i, m in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(raw)
         block = raw[m.end() : end]
@@ -170,46 +393,89 @@ def parse_experiences(raw: str) -> List[Dict[str, object]]:
                 "period": clean_latex(m.group(2)),
                 "title": clean_latex(m.group(3)),
                 "location": clean_latex(m.group(4)),
-                "bullets": extract_itemize_bullets(block),
+                "bullets": extract_bullets(block),
             }
         )
     return results
 
 
 def parse_projects(raw: str) -> List[Dict[str, object]]:
-    """Parse \\textbf{Title}\\hfill\\href{url}{GitHub} blocks + itemize bullets."""
+    """Parse both \\resumeProjectHeading and \\textbf{Title}\\hfill\\href{url}{...} projects."""
+    results: List[Dict[str, object]] = []
+
+    # Format A: \resumeProjectHeading{\href{url}{\textbf{Title}} $|$ \small stack}{period}
+    proj_positions: List[Tuple[int, int, str]] = []
+    pos = 0
+    while True:
+        idx = raw.find(r"\resumeProjectHeading", pos)
+        if idx == -1:
+            break
+        cursor = idx + len(r"\resumeProjectHeading")
+        header, cursor = extract_brace_group(raw, cursor)
+        _, cursor = extract_brace_group(raw, cursor)
+        if header is not None:
+            proj_positions.append((idx, cursor, header))
+        pos = cursor
+
+    if proj_positions:
+        for i, (_, end_hdr, header) in enumerate(proj_positions):
+            block_end = proj_positions[i + 1][0] if i + 1 < len(proj_positions) else len(raw)
+            block = raw[end_hdr:block_end]
+            repo = ""
+            hidx = header.find(r"\href")
+            if hidx != -1:
+                hcur = hidx + len(r"\href")
+                href, hcur = extract_brace_group(header, hcur)
+                repo = (href or "").strip()
+            header_clean = clean_latex(header)
+            parts = [p.strip() for p in header_clean.split("|", 1)]
+            title = parts[0].split(" – ")[0].strip()
+            stack = (
+                [s.strip() for s in parts[1].split(",") if s.strip()]
+                if len(parts) > 1
+                else []
+            )
+            results.append(
+                {
+                    "title": title,
+                    "repo": repo,
+                    "stack": stack,
+                    "bullets": extract_bullets(block),
+                }
+            )
+        return results
+
+    # Format B: \textbf{Title}\hfill\href{url}{GitHub}
     proj_pattern = re.compile(
         r"\\textbf\{([^{}]+)\}\s*\\hfill\s*\\href\{([^}]+)\}\{[^}]*\}",
         re.MULTILINE,
     )
     matches = list(proj_pattern.finditer(raw))
-    results: List[Dict[str, object]] = []
     for i, m in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(raw)
         block = raw[m.end() : end]
         raw_title = clean_latex(m.group(1))
-        # Use portion before "–" subtitle if present for clean card title
         short_title = raw_title.split(" – ")[0].strip()
         results.append(
             {
                 "title": short_title,
-                "full_title": raw_title,
                 "repo": m.group(2).strip(),
-                "bullets": extract_itemize_bullets(block),
+                "stack": [],
+                "bullets": extract_bullets(block),
             }
         )
     return results
 
 
 def parse_skills(raw_skills: str) -> Dict[str, List[str]]:
-    """Parse skills section into ordered {category: [items]}."""
+    """Parse skills matching both \\textbf{Category:} items and \\textbf{Category}: items."""
     skills_map: Dict[str, List[str]] = {}
-    # Match each \textbf{Category:} ... up to the next line break (\\) or end of string
+    cleaned_raw = re.sub(r"\\end\{minipage\}", r"\\\\", raw_skills)
     pattern = re.compile(
-        r"\\textbf\{([^{}:]+):\s*\}\s*((?:(?!\\\\)[\s\S])+)",
+        r"\\textbf\{([^{}:]+?)(?::\s*\}|\}\s*:)\s*((?:(?!\\\\)[\s\S])+)",
         re.MULTILINE,
     )
-    for match in pattern.finditer(raw_skills):
+    for match in pattern.finditer(cleaned_raw):
         category = clean_latex(match.group(1)).strip()
         items_str = clean_latex(match.group(2)).strip()
         items = [s.strip() for s in re.split(r",|\s*\|\s*", items_str) if s.strip()]
@@ -218,38 +484,57 @@ def parse_skills(raw_skills: str) -> Dict[str, List[str]]:
     return skills_map
 
 
-def find_matching_bracket(text: str, open_idx: int, open_ch: str, close_ch: str) -> int:
-    """Find matching closing bracket index while ignoring quoted strings."""
-    depth = 0
-    in_str: Optional[str] = None
-    escaped = False
-    for i in range(open_idx, len(text)):
-        ch = text[i]
-        if in_str:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == in_str:
-                in_str = None
-            continue
-        if ch in ('"', "'", "`"):
-            in_str = ch
-        elif ch == open_ch:
-            depth += 1
-        elif ch == close_ch:
-            depth -= 1
-            if depth == 0:
-                return i
-    return -1
+def infer_project_stack(title: str, bullets: List[str], limit: int = 4) -> List[str]:
+    """Infer tech stack tags from a new project's title and bullet text."""
+    known_tech = [
+        "Python", "FastAPI", "Flask", "Django", "React", "Next.js", "Vite",
+        "TypeScript", "JavaScript", "Node.js", "PyTorch", "TensorFlow",
+        "YOLOv8", "OpenCV", "LangChain", "LlamaIndex", "RAG", "vLLM",
+        "SGLang", "LoRA", "Docker", "RunPod", "PostgreSQL", "MySQL",
+        "SQLite", "Redis", "ChromaDB", "FAISS", "Hugging Face", "Gemini",
+        "GPT-4o", "Multimodal AI", "Vision-Language", "Streamlit", "WebRTC",
+        "scikit-learn", "MediaPipe",
+    ]
+    haystack = (title + " " + " ".join(bullets)).lower()
+    found = []
+    for tech in known_tech:
+        if tech.lower() in haystack and tech not in found:
+            found.append(tech)
+        if len(found) >= limit:
+            break
+    return found if found else ["AI", "Python"]
 
 
-def normalize_url(url: str) -> str:
-    return url.strip().rstrip("/").lower()
+def format_bullets_ts(
+    bullets: List[str], indent: str = "            ", close_indent: str = "          "
+) -> str:
+    return "\n" + "\n".join(f"{indent}{ts_str(b)}," for b in bullets) + "\n" + close_indent
 
 
-def normalize_key(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+def format_role_ts(role: Dict[str, object]) -> str:
+    bullets = list(role.get("bullets") or [])
+    bullets_code = "[" + format_bullets_ts(bullets) + "]" if bullets else "[]"
+    return (
+        "        {\n"
+        f"          title: {ts_str(str(role['title']))},\n"
+        f"          period: {ts_str(str(role.get('period') or ''))},\n"
+        f"          bullets: {bullets_code},\n"
+        "        },\n"
+    )
+
+
+def format_club_ts(club: str, location: str, period: str, roles: List[Dict[str, object]]) -> str:
+    roles_code = "".join(format_role_ts(r) for r in roles)
+    return (
+        "    {\n"
+        f"      club: {ts_str(club)},\n"
+        f"      location: {ts_str(location)},\n"
+        f"      period: {ts_str(period)},\n"
+        "      roles: [\n"
+        f"{roles_code}"
+        "      ],\n"
+        "    },\n"
+    )
 
 
 def sync_identity(site_content: str, identity: Dict[str, str]) -> Tuple[str, int]:
@@ -325,7 +610,7 @@ def sync_education(site_content: str, edu_entries: List[Dict[str, str]]) -> Tupl
                     print(f"Updating {school_m.group(1)} CGPA: {cm.group(2)} -> {edu['cgpa']}")
                     updated = updated[: cm.start(2)] + edu["cgpa"] + updated[cm.end(2) :]
                     changes += 1
-            if edu.get("period"):
+            if edu.get("period") and "Secondary (Class X)" not in entry:
                 ppat = re.compile(r'(period:\s*")([^"]*)(")')
                 pm = ppat.search(updated)
                 if pm and pm.group(2) != edu["period"]:
@@ -377,59 +662,6 @@ def sync_publications(site_content: str, pubs: List[Dict[str, str]]) -> Tuple[st
     return site_content, changes
 
 
-def format_bullets_ts(
-    bullets: List[str], indent: str = "            ", close_indent: str = "          "
-) -> str:
-    return "\n" + "\n".join(f"{indent}{ts_str(b)}," for b in bullets) + "\n" + close_indent
-
-
-def infer_project_stack(title: str, bullets: List[str], limit: int = 4) -> List[str]:
-    """Infer tech stack tags from a new project's title and bullet text."""
-    known_tech = [
-        "Python", "FastAPI", "Flask", "Django", "React", "Next.js", "Vite",
-        "TypeScript", "JavaScript", "Node.js", "PyTorch", "TensorFlow",
-        "YOLOv8", "OpenCV", "LangChain", "LlamaIndex", "RAG", "vLLM",
-        "SGLang", "LoRA", "Docker", "RunPod", "PostgreSQL", "MySQL",
-        "SQLite", "Redis", "ChromaDB", "FAISS", "Hugging Face", "Gemini",
-        "GPT-4o", "Multimodal AI", "Vision-Language", "Streamlit", "WebRTC",
-        "scikit-learn", "MediaPipe",
-    ]
-    haystack = (title + " " + " ".join(bullets)).lower()
-    found = []
-    for tech in known_tech:
-        if tech.lower() in haystack and tech not in found:
-            found.append(tech)
-        if len(found) >= limit:
-            break
-    return found if found else ["AI", "Python"]
-
-
-def format_role_ts(role: Dict[str, object]) -> str:
-    bullets = list(role.get("bullets") or [])
-    bullets_code = "[" + format_bullets_ts(bullets) + "]" if bullets else "[]"
-    return (
-        "        {\n"
-        f"          title: {ts_str(str(role['title']))},\n"
-        f"          period: {ts_str(str(role.get('period') or ''))},\n"
-        f"          bullets: {bullets_code},\n"
-        "        },\n"
-    )
-
-
-def format_club_ts(club: str, location: str, period: str, roles: List[Dict[str, object]]) -> str:
-    roles_code = "".join(format_role_ts(r) for r in roles)
-    return (
-        "    {\n"
-        f"      club: {ts_str(club)},\n"
-        f"      location: {ts_str(location)},\n"
-        f"      period: {ts_str(period)},\n"
-        "      roles: [\n"
-        f"{roles_code}"
-        "      ],\n"
-        "    },\n"
-    )
-
-
 def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) -> Tuple[str, int]:
     """
     Dynamically sync experience[] from resume/main.tex:
@@ -448,8 +680,6 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
         return site_content, 0
 
     exp_array = site_content[open_idx : close_idx + 1]
-
-    # Locate top-level club objects inside experience[]
     club_spans: List[Tuple[int, int]] = []
     idx = 1
     while idx < len(exp_array) - 1:
@@ -462,7 +692,6 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
         club_spans.append((nxt, end))
         idx = end + 1
 
-    # Group parsed resume roles by normalized club name while preserving order
     grouped: Dict[str, List[Dict[str, object]]] = {}
     club_order: List[str] = []
     for exp in experiences:
@@ -515,9 +744,9 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
             period_m = re.search(r'period:\s*"([^"]*)"', role_obj)
             matched_idx = None
 
+            # 1. Exact/strong title word overlap
             if title_m:
-                existing_title_key = normalize_key(title_m.group(1))
-                existing_words = set(existing_title_key.split())
+                existing_words = set(normalize_key(title_m.group(1)).split())
                 best_score = 0
                 for ri, rr in enumerate(resume_roles):
                     if ri in matched_resume_indices:
@@ -530,7 +759,7 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                 if best_score < 2:
                     matched_idx = None
 
-            # Fallback: match by identical normalized period (handles complete title rebrands)
+            # 2. Match by identical normalized period (handles complete title rebrands)
             if matched_idx is None and period_m:
                 ep_key = normalize_key(period_m.group(1))
                 for ri, rr in enumerate(resume_roles):
@@ -540,7 +769,7 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                         matched_idx = ri
                         break
 
-            # Fallback: positional match only when role counts match and index unused
+            # 3. Positional fallback when role counts match
             if matched_idx is None and len(role_spans) == len(resume_roles) and role_idx not in matched_resume_indices:
                 matched_idx = role_idx
 
@@ -551,7 +780,6 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
             matched_role = resume_roles[matched_idx]
             updated_role = role_obj
 
-            # Update bullets if changed
             new_bullets = matched_role.get("bullets") or []
             if new_bullets:
                 b_m = re.search(r"bullets:\s*\[", updated_role)
@@ -570,7 +798,6 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                             )
                             changes += 1
 
-            # Update period if changed
             new_period = str(matched_role.get("period") or "").strip()
             if new_period:
                 p_m = re.search(r'(period:\s*")([^"]*)(")', updated_role)
@@ -583,7 +810,6 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                     )
                     changes += 1
 
-            # Update designation/title only if meaningfully changed (ignoring parenthetical/dash punctuation)
             new_title = str(matched_role.get("title") or "").strip()
             if new_title and title_m:
                 old_title = title_m.group(1)
@@ -603,7 +829,6 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
                     + new_roles_array[r_end + 1 :]
                 )
 
-        # Prepend any brand-new roles added under this existing club
         new_role_entries = [
             format_role_ts(rr)
             for ri, rr in enumerate(resume_roles)
@@ -619,14 +844,9 @@ def sync_experiences(site_content: str, experiences: List[Dict[str, object]]) ->
             )
 
         if new_roles_array != roles_array:
-            updated_club = (
-                club_obj[:r_open] + new_roles_array + club_obj[r_close + 1 :]
-            )
-            new_exp_array = (
-                new_exp_array[:start] + updated_club + new_exp_array[end + 1 :]
-            )
+            updated_club = club_obj[:r_open] + new_roles_array + club_obj[r_close + 1 :]
+            new_exp_array = new_exp_array[:start] + updated_club + new_exp_array[end + 1 :]
 
-    # Prepend any brand-new clubs from resume (preserving all older clubs)
     new_club_entries = []
     for club_key in club_order:
         if club_key in matched_clubs:
@@ -672,6 +892,7 @@ def sync_projects(site_content: str, projects: List[Dict[str, object]]) -> Tuple
         idx = end + 1
 
     matched_repos = set()
+    matched_titles = set()
     new_proj_array = proj_array
     for start, end in reversed(spans):
         p_obj = new_proj_array[start : end + 1]
@@ -692,6 +913,7 @@ def sync_projects(site_content: str, projects: List[Dict[str, object]]) -> Tuple
         if not match:
             continue
         matched_repos.add(normalize_url(str(match["repo"])))
+        matched_titles.add(normalize_key(str(match["title"])))
         bullets = match.get("bullets") or []
         if not bullets:
             continue
@@ -715,15 +937,15 @@ def sync_projects(site_content: str, projects: List[Dict[str, object]]) -> Tuple
                     )
                     changes += 1
 
-    # Add brand new projects from resume that aren't in site.ts yet
     new_entries = []
     for rp in projects:
         repo_norm = normalize_url(str(rp["repo"]))
-        if repo_norm in matched_repos:
+        title_norm = normalize_key(str(rp["title"]))
+        if repo_norm in matched_repos or title_norm in matched_titles:
             continue
         print(f"Adding new project from resume: {rp['title']}")
         bullets = list(rp.get("bullets") or [])
-        stack = infer_project_stack(str(rp["title"]), bullets)
+        stack = list(rp.get("stack") or []) or infer_project_stack(str(rp["title"]), bullets)
         stack_code = "[" + ", ".join(ts_str(s) for s in stack) + "]"
         bullets_code = (
             "["
@@ -751,7 +973,7 @@ def sync_projects(site_content: str, projects: List[Dict[str, object]]) -> Tuple
 
 
 def sync_dynamic_skills(site_content: str, skills_map: Dict[str, List[str]]) -> Tuple[str, int]:
-    """Dynamically add any new skills and skill groups from LaTeX into site.ts."""
+    """Dynamically add any new skills and skill groups from LaTeX into site.ts (never deletes)."""
     changes = 0
     CATEGORY_MAPPING = {
         "Programming": "Languages",
@@ -764,6 +986,8 @@ def sync_dynamic_skills(site_content: str, skills_map: Dict[str, List[str]]) -> 
         "Inference and Deployment": "Inference & Deployment",
         "Backend & Data": "Backend & Web",
         "Backend & Web": "Backend & Web",
+        "Frameworks": "Backend & Web",
+        "Libraries": "Libraries & Tools",
         "Product & Delivery": "Product & Delivery",
         "Cloud & DevOps": "Cloud & DevOps",
         "Databases": "Databases",
@@ -847,30 +1071,29 @@ def update_site_data(tex_path: Path, site_path: Path) -> bool:
         site_content, c = sync_identity(site_content, identity)
         total_changes += c
 
-    if "Education" in sections:
-        site_content, c = sync_education(site_content, parse_education(sections["Education"]))
+    edu_raw = find_section(sections, "education")
+    if edu_raw:
+        site_content, c = sync_education(site_content, parse_education(edu_raw))
         total_changes += c
 
-    if "Publications" in sections:
-        site_content, c = sync_publications(
-            site_content, parse_publications(sections["Publications"])
-        )
+    pub_raw = find_section(sections, "publications")
+    if pub_raw:
+        site_content, c = sync_publications(site_content, parse_publications(pub_raw))
         total_changes += c
 
-    if "Professional Experience" in sections:
-        site_content, c = sync_experiences(
-            site_content, parse_experiences(sections["Professional Experience"])
-        )
+    exp_raw = find_section(sections, "professional experience", "experience")
+    if exp_raw:
+        site_content, c = sync_experiences(site_content, parse_experiences(exp_raw))
         total_changes += c
 
-    if "Projects" in sections:
-        site_content, c = sync_projects(site_content, parse_projects(sections["Projects"]))
+    proj_raw = find_section(sections, "projects")
+    if proj_raw:
+        site_content, c = sync_projects(site_content, parse_projects(proj_raw))
         total_changes += c
 
-    if "Technical Skills" in sections:
-        site_content, c = sync_dynamic_skills(
-            site_content, parse_skills(sections["Technical Skills"])
-        )
+    skills_raw = find_section(sections, "technical skills", "skills")
+    if skills_raw:
+        site_content, c = sync_dynamic_skills(site_content, parse_skills(skills_raw))
         total_changes += c
 
     if total_changes > 0:

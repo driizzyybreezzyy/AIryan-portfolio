@@ -271,23 +271,24 @@ export const site: Site = {
       roles: [
         {
           title:
-            "Machine Learning Systems Engineer (Forward-Deployed AI & Full-Stack)",
+            "Data scientist (Forward Deployed AI & Full Stack)",
           period: "Mar 2026 – Present",
           bullets: [
-            "Architected and built a production-grade Real Estate Document Intelligence Platform as the primary ML/full-stack engineer in a 4-member team, owning React/Vite frontend, FastAPI backend, SQLite job orchestration, ML pipelines, and deployment for deed and mortgage workflows.",
-            "Replaced paid Azure OCR and legacy BERT classification with open-source document AI and vision-language models (DocTR, Donut, Monkey OCR, Qwen 2/2.5/3, Mistral, InternVL), achieving 90%+ extraction accuracy while eliminating third-party inference API costs.",
-            "Built model-serving pipelines using vLLM, LoRA fine-tuning with Unsloth, sidecar health monitoring, and zero-downtime hot-swapping; reduced deed processing from 15s to 1s, mortgage from 25s to 6s, and classification from 5s to 0.5s.",
-            "Enabled 50,000+ documents/day in production and implemented confidence-based manual review routing, contributing to verification headcount reduction from 500 to under 100, a 33% reduction in operational costs, and a 10% increase in profit.",
-            "Led technical discovery and requirements discussions with stakeholders and clients; translated needs into BRDs, solution architecture, and technical documentation; conducted demos and UAT, coordinated feedback, and supported Docker/RunPod deployment and production operations. Awarded Star Performer of the Month and Quarter.",
+            "Architected and built an in-house real-estate document extraction and classification platform end-to-end (React/Vite frontend, FastAPI backend, SQLite job queue) within a few months, serving as primary ML/full-stack engineer on a 4-person team.",
+            "Replaced a paid Azure OCR service and a legacy BERT classifier with fine-tuned open-source OCR engines (DocTR, Donut, Monkey OCR) and LLMs/VLMs (Qwen 2/2.5/3, Mistral, InternVL) using LoRA fine-tuning via Unsloth, reaching 90%+ extraction accuracy at zero inference cost on in-house GPUs.",
+            "Engineered a vLLM-based inference layer with sidecar health monitoring and zero-downtime model hot-swapping, cutting per-document processing time (deed: 15s→1s, mortgage: 25s→6s, classification: 5s→0.5s) while scaling to 50,000+ documents/day in production.",
+            "Built a custom confidence-scoring system to route low-confidence predictions to manual review, cutting manual verification headcount from 500 to under 100 and contributing to a 33% reduction in operational costs and a 10% profit increase last quarter; deployed the platform via RunPod and Docker for in-house and external users.",
+            "Star Performer of the Month & Quarter — certified internal award for leading the document-intelligence platform.",
           ],
           badge:
             "Star Performer of the Month & Quarter for leading the document-intelligence platform.",
         },
         {
-          title: "Graduate Engineer Trainee – Data Science",
-          period: "Sep 2025 – Feb 2026",
+          title: "Graduate Engineer Trainee (Jr. Data Scientist)",
+          period: "Sept 2025 – Feb 2026",
           bullets: [
-            "Developed an intelligent pricing and changelog management system, benchmarking open-source models and implementing GPT-4o Vision extraction, Sentence-Transformer semantic matching, and hybrid reconciliation with Pydantic schemas to automate menu data entry and track price changes.",
+            "Built an Intelligent Pricing & Changelog Management System, benchmarking open-source models for multiple services and functionalities.",
+            "Applied GPT-4o Vision with Chain-of-Thought (CoT) prompting on complex menu structures and integrated Hybrid Reconciliation via Sentence-Transformers to track price elasticity and automate data entry with Pydantic schemas.",
           ],
         },
       ],
@@ -301,9 +302,9 @@ export const site: Site = {
           title: "AI Researcher (Generative AI Team)",
           period: "Feb 2025 – Aug 2025",
           bullets: [
-            "Contributed to HyperAgent, a FinTech voice-AI platform supporting digital bank onboarding, Cards-as-a-Service (CaaS) journeys, card servicing, NLP-agent-driven cross-selling in place of traditional BPM workflows, and automated rewards management.",
-            "Developed FastAPI-based multi-agent workflows and orchestration; implemented RAG/CAG patterns, prompt engineering, and context management for customer interactions and workflow execution.",
-            "Built LLM evaluation and benchmarking workflows using Hugging Face models; explored caching and inference strategies to improve response quality and latency.",
+            "Architected a Multi-Agent System using FastAPI integrated with LLMs (GPT-4, Gemini) to drive intelligent workflow automation.",
+            "Engineered agent-level prompt strategies and pipeline logic, optimizing response accuracy and reducing latency.",
+            "Developed a robust evaluation framework using Hugging Face open-source models to benchmark LLM performance.",
           ],
         },
       ],
@@ -317,8 +318,8 @@ export const site: Site = {
           title: "Machine Learning Intern",
           period: "Oct 2024 – Jan 2025",
           bullets: [
-            "Designed a deep-learning classifier to distinguish snow vs. cloud cover in satellite imagery using custom CNN architectures.",
-            "Improved crop-yield prediction by aggregating multi-spectral imagery and analyzing temporal patterns.",
+            "Designed a deep learning classifier to distinguish snow vs. cloud cover in satellite imagery utilizing custom CNN architectures.",
+            "Enhanced crop yield prediction accuracy by aggregating multi-spectral image data and analyzing temporal patterns.",
           ],
         },
       ],
@@ -336,7 +337,7 @@ export const site: Site = {
       school: "Zydus School for Excellence",
       location: "Ahmedabad",
       detail: "Higher Secondary (Class XII) — 84%",
-      period: "2021",
+      period: "2019 – 2021",
     },
     {
       school: "Zydus School for Excellence",
@@ -361,8 +362,8 @@ export const site: Site = {
       title: "Multi-Agent Real Estate Copilot",
       stack: ["Python", "FastAPI", "Gemini", "Docker"],
       bullets: [
-        "Multi-agent backend routing queries between a vision-capable Property Agent and a text-based Tenancy Agent.",
-        "Gemini Pro Vision for real-time property-image analysis in a Next.js chat UI.",
+        "Built a multi-agent backend with FastAPI to route queries between a vision-capable Property Agent and a text-based Tenancy Agent.",
+        "Leveraged Google Gemini Pro Vision API for real-time analysis of property images, integrating insights into a Next.js chat interface.",
       ],
       repo: "https://github.com/driizzyybreezzyy/Multi-Agentic-Real-Estate-Chatbot",
       result: "MOTM",
@@ -371,7 +372,8 @@ export const site: Site = {
       title: "Virtual Football Analysis",
       stack: ["YOLOv8", "OpenCV", "Flask", "CNN"],
       bullets: [
-        "Developed YOLOv8 and OpenCV-based player/ball tracking with a Flask application for match-event analysis and automated highlight generation.",
+        "Implemented YOLOv8 for real-time player and ball tracking, deploying the computer vision pipeline via a Flask web application.",
+        "Automated the generation of event-based match highlights using time-indexed object detection.",
       ],
       repo: "https://github.com/driizzyybreezzyy/Football-Analysis",
       result: "Hat-trick",
@@ -585,6 +587,9 @@ export const site: Site = {
         "Multi-agent systems",
         "Context Engineering",
         "LLM Evaluation",
+        "Monkey OCR",
+        "DoNut",
+        "Multi-modal Agents",
       ],
     },
     {
@@ -606,6 +611,8 @@ export const site: Site = {
         "Git",
         "GitHub Actions (CI/CD)",
         "Vercel",
+        "PyTorch",
+        "TensorFlow",
       ],
     },
     {
@@ -637,6 +644,10 @@ export const site: Site = {
         "Streamlit",
         "Fuzzywuzzy",
         "Pydantic",
+        "Spacy",
+        "Beautiful Soup",
+        "OpenCV",
+        "Scikit-learn",
       ],
     },
   ],
