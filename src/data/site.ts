@@ -196,19 +196,19 @@ export const site: Site = {
   },
 
   card: {
-    ovr: 99,
+    ovr: 96,
     position: "AI ENG",
     roleBeat: "AI ENGINEER",
     club: "AIryan FC",
     nation: "India",
     nationFlagEmoji: "🇮🇳",
     stats: [
-      { key: "GEN AI", value: 99, meaning: "Generative AI" },
-      { key: "FASTAPI", value: 95, meaning: "FastAPI / backend services" },
-      { key: "LLMs", value: 98, meaning: "LLMs & VLMs" },
-      { key: "BACKEND", value: 93, meaning: "Backend & systems" },
-      { key: "PRODUCT", value: 90, meaning: "Product & shipping" },
-      { key: "RESEARCH", value: 88, meaning: "Research" },
+      { key: "SOL", value: 97, meaning: "Problem Solving & First Principles" },
+      { key: "SYS", value: 96, meaning: "Systems Thinking & Architecture" },
+      { key: "SHP", value: 95, meaning: "Execution & Production Shipping" },
+      { key: "PRD", value: 93, meaning: "Product Thinking & Impact" },
+      { key: "OWN", value: 92, meaning: "Ownership & Stakeholder Leadership" },
+      { key: "RSH", value: 91, meaning: "Applied Research & Experimentation" },
     ],
   },
 

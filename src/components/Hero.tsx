@@ -145,13 +145,17 @@ export default function Hero() {
         </div>
 
         <div className="hero__stage" data-hero-stagger style={auraStyle}>
-          {/* Stadium spotlight aura & pitch center-circle, tinted to active card finish */}
+          {/* Glorious finish-reactive stadium halo, dial arcs & rising sparks */}
           <div className="hero__aura" aria-hidden="true">
             <span className="hero__aura-beam hero__aura-beam--left" />
             <span className="hero__aura-beam hero__aura-beam--right" />
+            <span className="hero__aura-halo" />
             <span className="hero__aura-ring hero__aura-ring--outer" />
             <span className="hero__aura-ring hero__aura-ring--inner" />
             <span className="hero__aura-glow" />
+            <div className="hero__sparks">
+              <i /><i /><i /><i /><i /><i /><i /><i />
+            </div>
           </div>
 
           <div

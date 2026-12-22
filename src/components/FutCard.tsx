@@ -15,32 +15,33 @@ import PlayerAvatar from "./PlayerAvatar";
    - 4 switchable card finishes: Special, Gold, Icon, TOTY.
    ──────────────────────────────────────────────────────────────────────────── */
 
-// Iconic tapered FUT shield outline in 540×820 coordinate space (original vector path).
+// Iconic tapered FUT shield outline in 540×820 space with generous lower width
+// so all 6 attributes sit cleanly inside the metallic bevel at every size.
 const SHIELD_PATH =
   "M270 16 " +
-  "C338 56 420 72 486 78 " +
-  "C504 80 516 94 516 112 " +
-  "L512 496 " +
-  "C510 618 456 692 346 756 " +
-  "C308 778 282 796 270 806 " +
-  "C258 796 232 778 194 756 " +
-  "C84 692 30 618 28 496 " +
-  "L24 112 " +
-  "C24 94 36 80 54 78 " +
-  "C120 72 202 56 270 16 Z";
+  "C338 54 422 70 488 76 " +
+  "C506 78 518 92 518 110 " +
+  "L514 574 " +
+  "C512 674 458 726 352 770 " +
+  "C312 786 284 800 270 808 " +
+  "C256 800 228 786 188 770 " +
+  "C82 726 28 674 26 574 " +
+  "L22 110 " +
+  "C22 92 34 78 52 76 " +
+  "C118 70 202 54 270 16 Z";
 
 const INNER_SHIELD_PATH =
   "M270 30 " +
-  "C333 67 410 82 474 88 " +
-  "C489 90 500 102 500 118 " +
-  "L496 494 " +
-  "C494 608 444 678 338 740 " +
-  "C302 761 281 776 270 786 " +
-  "C259 776 238 761 202 740 " +
-  "C96 678 46 608 44 494 " +
-  "L40 118 " +
-  "C40 102 51 90 66 88 " +
-  "C130 82 207 67 270 30 Z";
+  "C334 65 412 80 476 86 " +
+  "C491 88 502 100 502 116 " +
+  "L498 570 " +
+  "C496 664 446 712 344 755 " +
+  "C306 770 282 783 270 790 " +
+  "C258 783 234 770 196 755 " +
+  "C94 712 44 664 42 570 " +
+  "L38 116 " +
+  "C38 100 49 88 64 86 " +
+  "C128 80 206 65 270 30 Z";
 
 const pad2 = (n: number) => String(Math.round(n)).padStart(2, "0");
 
@@ -164,7 +165,7 @@ export default function FutCard({
       </svg>
 
       {/* Clipped HTML content overlay (uses cqw so it scales razor-sharp) */}
-      <div className="futcard__body">
+      <div className="futcard__body" style={{ clipPath: `url(#clip-${uid})` }}>
         {/* Top-left rating + position + flag (GitFut proportions) */}
         <div className="futcard__meta">
           <span className="futcard__ovr">{pad2(site.card.ovr)}</span>

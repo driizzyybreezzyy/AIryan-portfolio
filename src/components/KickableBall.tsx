@@ -27,7 +27,8 @@ export default function KickableBall() {
 
     const SIZE = 46;
     const M = 18;
-    let x = M + 52;
+    // Start in the bottom-right corner so the ball never covers hero stats.
+    let x = Math.max(M, window.innerWidth - SIZE - M - 24);
     let y = window.innerHeight - SIZE - M;
     let vx = 0;
     let vy = 0;
