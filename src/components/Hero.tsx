@@ -49,6 +49,11 @@ export default function Hero({ revealed }: { revealed: boolean }) {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  // Reset charReady when walkout replays so HeroCharacter remounts cleanly afterward.
+  useEffect(() => {
+    if (!revealed) setCharReady(false);
+  }, [revealed]);
+
   const openCard = (e?: React.MouseEvent) => {
     // If the card was dragged (thrown), swallow the click so it doesn't enlarge.
     const el = e?.currentTarget as HTMLElement | undefined;
@@ -153,8 +158,10 @@ export default function Hero({ revealed }: { revealed: boolean }) {
         <div className="hero__stage" data-hero-stagger>
           {use3D ? (
             <>
-              {/* live player behind, card floating in front (desktop only) */}
-              {!compact && (
+              {/* Only mount the live hero character AFTER the walkout closes, so we never
+                  stack 3 simultaneous WebGL contexts during the walkout (fixes blank/lost
+                  canvas after Replay on both desktop and mobile). */}
+              {!compact && revealed && (
                 <Suspense fallback={null}>
                   <HeroCharacter ready={charReady} onReady={onCharReady} />
                 </Suspense>
@@ -171,7 +178,7 @@ export default function Hero({ revealed }: { revealed: boolean }) {
               >
                 <CanvasBoundary fallback={<CardFallback />}>
                   <Suspense fallback={<CardFallback />}>
-                    <PlayerCard3D />
+                    {revealed ? <PlayerCard3D /> : <CardFallback />}
                   </Suspense>
                 </CanvasBoundary>
                 <span className="hero__card-hint" aria-hidden="true">

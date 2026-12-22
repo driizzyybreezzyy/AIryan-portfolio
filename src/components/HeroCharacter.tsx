@@ -30,7 +30,25 @@ function normalizeCharacter(source: THREE.Object3D, targetHeight = 2.1) {
   clone.position.y -= box2.min.y;
   clone.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh) m.frustumCulled = false;
+    if (!m.isMesh) return;
+    m.frustumCulled = false;
+    m.visible = true;
+    const ensureOpaque = (mat: THREE.Material) => {
+      mat.opacity = 1;
+      mat.transparent = false;
+      mat.needsUpdate = true;
+    };
+    if (Array.isArray(m.material)) {
+      m.material = m.material.map((mm) => {
+        const c = mm.clone();
+        ensureOpaque(c);
+        return c;
+      });
+    } else if (m.material) {
+      const c = (m.material as THREE.Material).clone();
+      ensureOpaque(c);
+      m.material = c;
+    }
   });
   return clone;
 }
@@ -51,10 +69,13 @@ function CharacterRig({
   useEffect(() => {
     const n = names[0];
     const a = n ? actions[n] : null;
-    a?.reset().fadeIn(0.3).play();
-    onReady?.();
+    a?.reset().fadeIn(0.25).play();
+    // Wait one animation frame after mount so the first rendered frame has the character drawn
+    // before gliding the hero card aside.
+    const raf = requestAnimationFrame(() => onReady?.());
     return () => {
-      a?.fadeOut(0.2);
+      cancelAnimationFrame(raf);
+      a?.fadeOut(0.15);
     };
   }, [actions, names, onReady]);
 
