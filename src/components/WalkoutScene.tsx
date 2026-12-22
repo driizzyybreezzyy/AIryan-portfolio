@@ -33,7 +33,15 @@ export const modelLoaded: Promise<void> = (() => {
    3D motion and the DOM overlays stay in sync. Calls `onDone()` when finished.
    ──────────────────────────────────────────────────────────────────────────── */
 
-type Progress = { p: number; walk: number; shake: number; push: number };
+type Progress = {
+  p: number;
+  walk: number;
+  shake: number;
+  push: number;
+  flash: number;
+  strobe: number;
+  tint: number; // 0 = gold, 1 = pitch green
+};
 
 /* The backlit player figure (stylized, original — no likeness). */
 function Figure({ progress }: { progress: React.MutableRefObject<Progress> }) {
@@ -333,26 +341,113 @@ function WalkoutFigure({ progress }: { progress: React.MutableRefObject<Progress
   return <Figure progress={progress} />;
 }
 
-/* Volumetric god-ray cones from above. */
-function GodRays() {
+/* Sweeping EA FC-style moving-head stadium spotlight cones. */
+function GodRays({ progress }: { progress: React.MutableRefObject<Progress> }) {
   const a = useRef<THREE.Mesh>(null);
   const b = useRef<THREE.Mesh>(null);
+  const halo = useRef<THREE.Mesh>(null);
+  const matA = useRef<THREE.MeshBasicMaterial>(null);
+  const matB = useRef<THREE.MeshBasicMaterial>(null);
+  const matHalo = useRef<THREE.MeshBasicMaterial>(null);
+  const goldCol = useMemo(() => new THREE.Color("#f0cb72"), []);
+  const greenCol = useMemo(() => new THREE.Color("#2ee06a"), []);
+
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (a.current) a.current.rotation.y = Math.sin(t * 0.3) * 0.25;
-    if (b.current) b.current.rotation.y = -0.4 + Math.sin(t * 0.25 + 1) * 0.25;
+    const { p, flash, strobe, tint } = progress.current;
+    const converge = THREE.MathUtils.smoothstep(Math.min(p / 0.6, 1), 0, 1);
+
+    // Beams sweep wide early, then lock onto the player center as he arrives.
+    const sweep = (1 - converge) * 0.35 + 0.08;
+    if (a.current) {
+      a.current.rotation.z = THREE.MathUtils.lerp(0.45, 0.2, converge) + Math.sin(t * 1.4) * sweep;
+      a.current.rotation.y = Math.sin(t * 0.7) * 0.22;
+    }
+    if (b.current) {
+      b.current.rotation.z = THREE.MathUtils.lerp(-0.45, -0.2, converge) - Math.sin(t * 1.25 + 1) * sweep;
+      b.current.rotation.y = -Math.sin(t * 0.65 + 0.5) * 0.22;
+    }
+
+    const pulse = strobe > 0 ? (0.5 + 0.5 * Math.sin(t * 28)) * strobe * 0.09 : 0;
+    const fadeOut = 1 - THREE.MathUtils.smoothstep(Math.max((p - 0.78) / 0.22, 0), 0, 1);
+    const baseOp = (0.055 + flash * 0.14 + pulse) * fadeOut;
+
+    if (matA.current) {
+      matA.current.opacity = baseOp;
+      matA.current.color.lerpColors(goldCol, greenCol, tint);
+    }
+    if (matB.current) {
+      matB.current.opacity = baseOp * 0.92;
+      matB.current.color.lerpColors(goldCol, greenCol, tint * 0.8);
+    }
+    if (matHalo.current) {
+      matHalo.current.opacity = (0.045 + flash * 0.11 + pulse * 0.7) * fadeOut;
+      matHalo.current.color.lerpColors(goldCol, greenCol, tint * 0.5);
+    }
   });
+
   return (
     <>
-      <mesh ref={a} position={[-1.4, 4, -3]} rotation={[0, 0, 0.16]}>
-        <coneGeometry args={[1.6, 8, 24, 1, true]} />
-        <meshBasicMaterial color="#f4e6bd" transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <mesh ref={a} position={[-2.6, 4.4, -2.6]} rotation={[0, 0, 0.35]}>
+        <coneGeometry args={[1.9, 9.2, 24, 1, true]} />
+        <meshBasicMaterial ref={matA} color="#f0cb72" transparent opacity={0.06} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
-      <mesh ref={b} position={[1.6, 4, -3.5]} rotation={[0, 0, -0.18]}>
-        <coneGeometry args={[1.8, 8, 24, 1, true]} />
-        <meshBasicMaterial color="#e9c46a" transparent opacity={0.045} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <mesh ref={b} position={[2.6, 4.4, -2.6]} rotation={[0, 0, -0.35]}>
+        <coneGeometry args={[1.9, 9.2, 24, 1, true]} />
+        <meshBasicMaterial ref={matB} color="#e9c46a" transparent opacity={0.055} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      {/* Dramatic center backlight cone behind the player */}
+      <mesh ref={halo} position={[0, 3.8, -4.5]} rotation={[0.25, 0, 0]}>
+        <coneGeometry args={[2.8, 8.8, 28, 1, true]} />
+        <meshBasicMaterial ref={matHalo} color="#f4e6bd" transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
     </>
+  );
+}
+
+/* Glowing stadium tunnel archways + dual runway strips for real FIFA depth. */
+function TunnelArches({ progress }: { progress: React.MutableRefObject<Progress> }) {
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const stripMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const goldCol = useMemo(() => new THREE.Color("#e9c46a"), []);
+  const greenCol = useMemo(() => new THREE.Color("#1fb257"), []);
+  const arches = useMemo(() => [-1.8, -4.2, -6.6, -9.0, -11.4], []);
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    const { p, flash, strobe, tint } = progress.current;
+    const pulse = strobe > 0 ? (0.5 + 0.5 * Math.sin(t * 24)) * strobe * 0.45 : 0;
+    const fadeOut = 1 - THREE.MathUtils.smoothstep(Math.max((p - 0.78) / 0.22, 0), 0, 1);
+    const op = (0.18 + flash * 0.55 + pulse) * fadeOut;
+
+    if (matRef.current) {
+      matRef.current.opacity = op;
+      matRef.current.color.lerpColors(goldCol, greenCol, tint);
+    }
+    if (stripMatRef.current) {
+      stripMatRef.current.opacity = (0.28 + flash * 0.45 + pulse * 0.6) * fadeOut;
+      stripMatRef.current.color.lerpColors(goldCol, greenCol, tint * 0.7);
+    }
+  });
+
+  return (
+    <group>
+      {arches.map((z, i) => (
+        <mesh key={z} position={[0, 1.85, z]}>
+          <torusGeometry args={[2.9 + i * 0.08, 0.024, 8, 56, Math.PI]} />
+          <meshBasicMaterial ref={i === 0 ? matRef : undefined} color="#e9c46a" transparent opacity={0.2} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      ))}
+      {/* Runway floor glow strips leading the eye to the player */}
+      <mesh position={[-1.45, 0.015, -5.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.045, 13]} />
+        <meshBasicMaterial ref={stripMatRef} color="#e9c46a" transparent opacity={0.32} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <mesh position={[1.45, 0.015, -5.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.045, 13]} />
+        <meshBasicMaterial color="#e9c46a" transparent opacity={0.24} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+    </group>
   );
 }
 
@@ -394,37 +489,51 @@ function Particles() {
 
 function Rig({ progress }: { progress: React.MutableRefObject<Progress> }) {
   const spot = useRef<THREE.SpotLight>(null);
+  const keyLight = useRef<THREE.PointLight>(null);
+  const rimLight = useRef<THREE.PointLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
+  const goldCol = useMemo(() => new THREE.Color("#e9c46a"), []);
+  const greenCol = useMemo(() => new THREE.Color("#1fb257"), []);
+
   useFrame((state) => {
-    // Subtle camera dolly + sway for cinematic depth.
     const t = state.clock.elapsedTime;
-    const dolly = THREE.MathUtils.smoothstep(Math.min(progress.current.p / 0.6, 1), 0, 1);
-    let x = Math.sin(t * 0.25) * 0.22;
-    let y = 1.25 + Math.sin(t * 0.2) * 0.05;
-    // Final beat pushes the camera in toward the card.
-    const push = progress.current.push;
-    let z = THREE.MathUtils.lerp(6.4, 4.4, dolly) - push * 1.8;
-    // Camera shake on major reveals.
-    const sh = progress.current.shake;
-    if (sh > 0) {
-      x += (Math.random() - 0.5) * sh * 0.45;
-      y += (Math.random() - 0.5) * sh * 0.45;
-      z += (Math.random() - 0.5) * sh * 0.2;
+    const { p, push, shake, flash, strobe, tint } = progress.current;
+    const dolly = THREE.MathUtils.smoothstep(Math.min(p / 0.6, 1), 0, 1);
+
+    // Broadcast-style walkout camera: starts slightly lower & wider, pushes in smoothly.
+    let x = Math.sin(t * 0.35) * 0.32 * (1 - dolly * 0.5);
+    let y = THREE.MathUtils.lerp(1.05, 1.32, dolly) + Math.sin(t * 0.25) * 0.04;
+    let z = THREE.MathUtils.lerp(6.8, 4.35, dolly) - push * 1.7;
+
+    if (shake > 0) {
+      x += (Math.random() - 0.5) * shake * 0.42;
+      y += (Math.random() - 0.5) * shake * 0.42;
+      z += (Math.random() - 0.5) * shake * 0.18;
     }
     state.camera.position.set(x, y, z);
-    state.camera.lookAt(0, 1.0, -1);
-    if (spot.current) spot.current.target = target;
+    state.camera.lookAt(0, 1.05, -0.8);
+
+    const pulse = strobe > 0 ? (0.5 + 0.5 * Math.sin(t * 28)) * strobe : 0;
+    if (spot.current) {
+      spot.current.target = target;
+      spot.current.position.x = Math.sin(t * 1.1) * 1.4;
+      spot.current.intensity = 180 + flash * 260 + pulse * 140;
+    }
+    if (keyLight.current) {
+      keyLight.current.intensity = 115 + flash * 160 + pulse * 90;
+    }
+    if (rimLight.current) {
+      rimLight.current.intensity = 85 + flash * 190 + pulse * 120;
+      rimLight.current.color.lerpColors(goldCol, greenCol, tint);
+    }
   });
   return (
     <>
       <primitive object={target} position={[0, 1, -0.5]} />
-      <ambientLight intensity={0.9} color="#cdd8e6" />
-      {/* key spotlight from above-front */}
-      <spotLight ref={spot} position={[0, 6, 3]} angle={0.6} penumbra={0.85} intensity={210} color="#fff2cf" distance={26} />
-      {/* strong front key so the character reads crisply */}
-      <pointLight position={[0, 1.7, 5]} intensity={140} color="#fff4e0" distance={22} />
-      {/* gold rim from behind the figure (backlight) */}
-      <pointLight position={[0, 2.2, -3]} intensity={75} color="#e9c46a" distance={14} />
+      <ambientLight intensity={0.78} color="#cdd8e6" />
+      <spotLight ref={spot} position={[0, 6, 3]} angle={0.55} penumbra={0.85} intensity={190} color="#fff2cf" distance={26} />
+      <pointLight ref={keyLight} position={[0, 1.7, 5]} intensity={120} color="#fff4e0" distance={22} />
+      <pointLight ref={rimLight} position={[0, 2.3, -3.2]} intensity={90} color="#e9c46a" distance={16} />
     </>
   );
 }
@@ -442,7 +551,7 @@ function IndiaFlag() {
 }
 
 export default function WalkoutScene({ onDone }: { onDone: () => void }) {
-  const progress = useRef<Progress>({ p: 0, walk: 1, shake: 0, push: 0 });
+  const progress = useRef<Progress>({ p: 0, walk: 1, shake: 0, push: 0, flash: 0, strobe: 0, tint: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const burstRef = useRef<HTMLDivElement>(null);
   const flagRef = useRef<HTMLDivElement>(null);
@@ -464,78 +573,87 @@ export default function WalkoutScene({ onDone }: { onDone: () => void }) {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ onComplete: onDone });
 
-      // A light burst + optional camera shake + audio cue for a reveal beat.
-      const beat = (at: number, shake = 0, sound: "beat" | "rise" | "impact" = "beat") => {
+      // A light burst + 3D spotlight flare + optional shake + audio cue for a reveal beat.
+      const beat = (
+        at: number,
+        shake = 0,
+        sound: "beat" | "rise" | "impact" = "beat",
+        tint = 0
+      ) => {
+        tl.to(progress.current, { tint, duration: 0.18 }, at);
+        tl.to(progress.current, { flash: 1, duration: 0.08, ease: "power2.out" }, at);
+        tl.to(progress.current, { flash: 0, duration: 0.55, ease: "power2.out" }, at + 0.08);
         tl.fromTo(
           burstRef.current,
           { autoAlpha: 0, scale: 0.4 },
-          { autoAlpha: 0.7, scale: 1, duration: 0.22, ease: "power2.out", yoyo: true, repeat: 1 },
+          { autoAlpha: 0.78, scale: 1.05, duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1 },
           at
         );
         if (shake > 0) {
           tl.to(progress.current, { shake, duration: 0.06 }, at);
-          tl.to(progress.current, { shake: 0, duration: 0.5, ease: "power2.out" }, at + 0.06);
+          tl.to(progress.current, { shake: 0, duration: 0.45, ease: "power2.out" }, at + 0.06);
         }
         tl.call(() => cue(sound), [], at);
       };
 
-      // ── The figure walks out of the tunnel (fast, snappy pacing) ──
-      tl.to(progress.current, { p: 0.6, duration: 1.5, ease: "power1.inOut" }, 0);
-      tl.call(() => cue("whoosh"), [], 0.1);
+      // ── The figure walks out of the tunnel (cinematic ~6.8s pacing) ──
+      tl.to(progress.current, { p: 0.6, duration: 2.35, ease: "power1.inOut" }, 0);
+      tl.call(() => cue("whoosh"), [], 0.15);
 
-      // ── Stage A — India flag ──
-      beat(1.0, 0.2);
-      tl.fromTo(flagRef.current, { autoAlpha: 0, scale: 0.5, y: 16 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(2)" }, 1.0);
-      tl.to(flagRef.current, { autoAlpha: 0, scale: 0.9, duration: 0.2 }, 1.48);
+      // ── Stage A — India flag (gold/amber flare) ──
+      beat(1.4, 0.22, "beat", 0);
+      tl.fromTo(flagRef.current, { autoAlpha: 0, scale: 0.5, y: 18 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.42, ease: "back.out(2)" }, 1.4);
+      tl.to(flagRef.current, { autoAlpha: 0, scale: 0.9, duration: 0.25 }, 2.1);
 
-      // ── Stage B — role ──
-      beat(1.58, 0.18);
-      tl.fromTo(roleRef.current, { autoAlpha: 0, y: 20, letterSpacing: "0.42em" }, { autoAlpha: 1, y: 0, letterSpacing: "0.18em", duration: 0.36, ease: "power3.out" }, 1.58);
-      tl.to(roleRef.current, { autoAlpha: 0, duration: 0.2 }, 2.1);
+      // ── Stage B — role (pitch-green laser surge) ──
+      beat(2.3, 0.2, "beat", 1);
+      tl.fromTo(roleRef.current, { autoAlpha: 0, y: 22, letterSpacing: "0.46em" }, { autoAlpha: 1, y: 0, letterSpacing: "0.18em", duration: 0.42, ease: "power3.out" }, 2.3);
+      tl.to(roleRef.current, { autoAlpha: 0, duration: 0.24 }, 2.95);
 
-      // ── Stage C — overall rating counts 0 → 99 ──
-      beat(2.2, 0.2);
-      tl.fromTo(ovrRef.current, { autoAlpha: 0, scale: 0.65 }, { autoAlpha: 1, scale: 1, duration: 0.28, ease: "back.out(1.8)" }, 2.2);
+      // ── Stage C — overall rating counts 0 → 99 with rising strobe ──
+      beat(3.1, 0.22, "beat", 0);
+      tl.to(progress.current, { strobe: 1, duration: 0.95, ease: "power2.in" }, 3.15);
+      tl.fromTo(ovrRef.current, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.32, ease: "back.out(1.8)" }, 3.1);
       const counter = { v: 0 };
       tl.to(
         counter,
         {
           v: site.card.ovr,
-          duration: 0.65,
+          duration: 1.05,
           ease: "power2.out",
           onUpdate: () => {
             if (ovrNumRef.current) ovrNumRef.current.textContent = String(Math.round(counter.v));
           },
         },
-        2.25
+        3.15
       );
-      tl.call(() => cue("rise"), [], 2.25);
-      // Punch + shake the instant it hits 99.
-      tl.to(progress.current, { shake: 0.5, duration: 0.05 }, 2.9);
-      tl.to(progress.current, { shake: 0, duration: 0.32, ease: "power2.out" }, 2.95);
-      tl.fromTo(ovrRef.current, { scale: 1 }, { scale: 1.16, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out" }, 2.9);
-      tl.to(ovrRef.current, { autoAlpha: 0, duration: 0.2 }, 3.16);
+      tl.call(() => cue("rise"), [], 3.15);
+      // Punch + strobe blackout + flash the instant it hits 99.
+      tl.to(progress.current, { strobe: 0, flash: 1, shake: 0.55, duration: 0.06 }, 4.2);
+      tl.to(progress.current, { flash: 0, shake: 0, duration: 0.45, ease: "power2.out" }, 4.26);
+      tl.fromTo(ovrRef.current, { scale: 1 }, { scale: 1.18, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out" }, 4.2);
+      tl.to(ovrRef.current, { autoAlpha: 0, duration: 0.24 }, 4.5);
 
-      // ── Stage D — name ──
-      beat(3.26, 0.55, "impact");
-      tl.fromTo(nameRef.current, { autoAlpha: 0, scale: 0.84 }, { autoAlpha: 1, scale: 1, duration: 0.38, ease: "back.out(1.7)" }, 3.26);
-      tl.to(nameRef.current, { autoAlpha: 0, duration: 0.22 }, 3.74);
+      // ── Stage D — name (major impact flash) ──
+      beat(4.65, 0.68, "impact", 0);
+      tl.fromTo(nameRef.current, { autoAlpha: 0, scale: 0.8 }, { autoAlpha: 1, scale: 1, duration: 0.46, ease: "back.out(1.7)" }, 4.65);
+      tl.to(nameRef.current, { autoAlpha: 0, duration: 0.28 }, 5.28);
 
-      // ── The card resolves — the hero of the reveal ──
-      tl.to(progress.current, { p: 1, duration: 0.55, ease: "power2.in" }, 3.55);
+      // ── The card resolves — dramatic flip out of the dimmed tunnel ──
+      tl.to(progress.current, { p: 1, duration: 0.65, ease: "power2.in" }, 5.1);
       tl.fromTo(
         cardRef.current,
-        { autoAlpha: 0, rotateY: 95, scale: 0.8 },
-        { autoAlpha: 1, rotateY: 0, scale: 1, duration: 0.52, ease: "power3.out" },
-        3.68
+        { autoAlpha: 0, rotateY: 105, scale: 0.78 },
+        { autoAlpha: 1, rotateY: 0, scale: 1, duration: 0.65, ease: "power3.out" },
+        5.25
       );
-      tl.to(canvasWrapRef.current, { opacity: 0.18, duration: 0.45 }, 3.68);
-      tl.call(() => cue("impact"), [], 3.68);
+      tl.to(canvasWrapRef.current, { opacity: 0.2, duration: 0.55 }, 5.25);
+      tl.call(() => cue("impact"), [], 5.25);
 
-      // ── Final transition — camera pushes in, card expands, morph to hero ──
-      tl.to(progress.current, { push: 1, duration: 0.45, ease: "power2.in" }, 4.35);
-      tl.to(cardRef.current, { scale: 1.45, duration: 0.45, ease: "power2.in" }, 4.35);
-      tl.to(rootRef.current, { opacity: 0, duration: 0.35, ease: "power2.inOut" }, 4.5);
+      // ── Final transition — breathe, then push-in morph to hero ──
+      tl.to(progress.current, { push: 1, duration: 0.55, ease: "power2.in" }, 6.25);
+      tl.to(cardRef.current, { scale: 1.5, duration: 0.55, ease: "power2.in" }, 6.25);
+      tl.to(rootRef.current, { opacity: 0, duration: 0.4, ease: "power2.inOut" }, 6.42);
     }, rootRef);
     return () => ctx.revert();
   }, [reduced, onDone]);
@@ -553,7 +671,8 @@ export default function WalkoutScene({ onDone }: { onDone: () => void }) {
           <color attach="background" args={["#05080a"]} />
           <fog attach="fog" args={["#05080a", 4, 16]} />
           <Rig progress={progress} />
-          <GodRays />
+          <TunnelArches progress={progress} />
+          <GodRays progress={progress} />
           <Particles />
           <WalkoutFigure progress={progress} />
           {/* sleek metallic tunnel floor (single-pass — no 2x reflector cost) */}

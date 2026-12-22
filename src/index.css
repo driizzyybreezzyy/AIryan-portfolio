@@ -1333,6 +1333,8 @@ button {
 .cardfallback__stats {
   display: grid;
   grid-template-columns: 1fr 1px 1fr;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
   gap: 4px 14px;
   margin-top: 6px;
 }
@@ -1342,6 +1344,12 @@ button {
   grid-row: 1 / span 3;
   grid-column: 2;
   background: var(--line);
+}
+.cardfallback__stat:nth-child(-n + 3) {
+  grid-column: 1;
+}
+.cardfallback__stat:nth-child(n + 4) {
+  grid-column: 3;
 }
 .cardfallback__stat {
   display: flex;
