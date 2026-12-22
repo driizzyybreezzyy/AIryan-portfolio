@@ -158,7 +158,7 @@ export default function Hero({ revealed }: { revealed: boolean }) {
                 </Suspense>
               )}
               <div
-                className={compact || !site.card.model?.url ? "hero__card hero__card--center" : "hero__card"}
+                className={compact ? "hero__card hero__card--center" : "hero__card"}
                 ref={cardRef}
                 role="button"
                 tabIndex={0}

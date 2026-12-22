@@ -1,23 +1,22 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, useAnimations, useFBX } from "@react-three/drei";
+import { ContactShadows, useAnimations } from "@react-three/drei";
 import { SkeletonUtils } from "three-stdlib";
 import * as THREE from "three";
 import { site } from "../data/site";
+import { getCachedFbx, loadFbxOnce } from "../lib/fbxCache";
 import CanvasBoundary from "./CanvasBoundary";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    AIryan FC — the live player, kept on the landing hero.
 
-   Reuses the same rigged character as the walkout (drei caches the FBX, so no
-   second download), playing its animation on loop beside the card. Lightweight:
-   no post-processing, capped dpr, and it pauses when scrolled out of view.
-   Reduced-motion / no-WebGL → renders nothing (the card alone carries the hero).
+   Reuses the EXACT SAME single-flight cached FBX as the walkout (zero duplicate
+   download or parse), bakes ContactShadows once (frames={1}), caps dpr, and
+   pauses when scrolled out of view.
    ──────────────────────────────────────────────────────────────────────────── */
 
-function Model({ url }: { url: string }) {
+function Model({ fbx }: { fbx: THREE.Object3D }) {
   const group = useRef<THREE.Group>(null);
-  const fbx = useFBX(url);
 
   const model = useMemo(() => {
     const clone = SkeletonUtils.clone(fbx) as THREE.Object3D;
@@ -43,7 +42,7 @@ function Model({ url }: { url: string }) {
   useEffect(() => {
     const n = names[0];
     const a = n ? actions[n] : null;
-    a?.reset().fadeIn(0.4).play();
+    a?.reset().fadeIn(0.3).play();
     return () => {
       a?.fadeOut(0.2);
     };
@@ -75,15 +74,31 @@ function FrameCamera() {
 
 export default function HeroCharacter() {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const modelUrl = site.card.model?.url;
+  const [fbx, setFbx] = useState<THREE.Object3D | null>(() =>
+    modelUrl ? getCachedFbx(modelUrl) : null
+  );
   const [inView, setInView] = useState(true);
   const [enabled] = useState(
     () => typeof window === "undefined" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 
+  // Pull from shared single-flight cache (never triggers a second download).
+  useEffect(() => {
+    if (!enabled || !modelUrl || fbx) return;
+    let active = true;
+    loadFbxOnce(modelUrl).then((obj) => {
+      if (active && obj) setFbx(obj);
+    });
+    return () => {
+      active = false;
+    };
+  }, [enabled, modelUrl, fbx]);
+
   // Pause the render loop when the hero scrolls out of view (perf).
   useEffect(() => {
     const el = wrapRef.current;
-    if (!el) return;
+    if (!el || typeof IntersectionObserver === "undefined") return;
     const obs = new IntersectionObserver(
       ([e]) => setInView(e.isIntersecting),
       { threshold: 0.05 }
@@ -92,29 +107,45 @@ export default function HeroCharacter() {
     return () => obs.disconnect();
   }, []);
 
-  const modelUrl = site.card.model?.url;
   if (!enabled || !modelUrl) return null;
 
   return (
-    <div className="hero-character" ref={wrapRef} aria-hidden="true">
-      <CanvasBoundary fallback={null}>
-        <Canvas
-          camera={{ position: [0, 1.0, 5.0], fov: 40 }}
-          dpr={[1, 1.5]}
-          gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
-          frameloop={inView ? "always" : "demand"}
-        >
-          <FrameCamera />
-          <ambientLight intensity={0.7} color="#cdd8e2" />
-          <spotLight position={[3, 6, 5]} angle={0.6} penumbra={0.8} intensity={140} color="#fff3d6" />
-          <pointLight position={[-3, 2, 3]} intensity={26} color="#1FB257" distance={14} />
-          <pointLight position={[2, 2.5, -3]} intensity={30} color="#e9c46a" distance={14} />
-          <Suspense fallback={null}>
-            <Model url={modelUrl} />
-          </Suspense>
-          <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={7} blur={2.6} far={4.5} color="#000000" />
-        </Canvas>
-      </CanvasBoundary>
+    <div
+      className="hero-character"
+      ref={wrapRef}
+      aria-hidden="true"
+      style={{
+        opacity: fbx ? 1 : 0,
+        transition: "opacity 0.45s ease",
+      }}
+    >
+      {fbx && (
+        <CanvasBoundary fallback={null}>
+          <Canvas
+            camera={{ position: [0, 1.0, 5.0], fov: 40 }}
+            dpr={[1, 1.5]}
+            gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+            frameloop={inView ? "always" : "demand"}
+          >
+            <FrameCamera />
+            <ambientLight intensity={0.85} color="#cdd8e6" />
+            <spotLight position={[3, 6, 5]} angle={0.6} penumbra={0.8} intensity={160} color="#fff3d6" />
+            <pointLight position={[2, 2.5, -3]} intensity={35} color="#e9c46a" distance={14} />
+            <Model fbx={fbx} />
+            {/* frames={1} bakes the soft shadow once instead of 60x per second! */}
+            <ContactShadows
+              position={[0, 0, 0]}
+              opacity={0.55}
+              scale={7}
+              blur={2.4}
+              far={4.5}
+              resolution={256}
+              frames={1}
+              color="#000000"
+            />
+          </Canvas>
+        </CanvasBoundary>
+      )}
     </div>
   );
 }

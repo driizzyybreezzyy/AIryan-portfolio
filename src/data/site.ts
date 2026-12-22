@@ -225,10 +225,11 @@ export const site: Site = {
       { key: "PRODUCT", value: 90, meaning: "Product & shipping" },
       { key: "RESEARCH", value: 88, meaning: "Research" },
     ],
-    // Disabled 27 MB /player.fbx so the walkout & hero render instantly (0 ms) with
-    // the built-in real-time 3D figure. To re-enable a custom character with zero
-    // lag, export a compressed Draco .glb (< 2 MB) to public/player.glb and uncomment:
-    // model: { url: "/player.glb", scale: 1, yOffset: 0 },
+    // Realistic rigged character for the walkout & hero (.fbx or .glb).
+    // Uses a shared single-flight cache so it downloads/parses only once.
+    // Tip: converting public/player.fbx (27 MB) to a Draco-compressed public/player.glb
+    // (< 2 MB) will make initial load near-instant on mobile 4G too.
+    model: { url: "/player.fbx", yOffset: 0 },
   },
 
   // Personal "career stats" shown under the hero. These glorify the player, not a

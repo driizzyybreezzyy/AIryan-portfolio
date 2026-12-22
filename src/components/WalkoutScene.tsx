@@ -3,27 +3,19 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { gsap } from "gsap";
 import * as THREE from "three";
-import { FBXLoader, SkeletonUtils } from "three-stdlib";
+import { SkeletonUtils } from "three-stdlib";
 import { site } from "../data/site";
+import { getCachedFbx, loadFbxOnce } from "../lib/fbxCache";
 import CardFallback from "./CardFallback";
 import CanvasBoundary from "./CanvasBoundary";
 import { cue } from "../lib/sound";
 
-/* Fully load AND parse the heavy character up front (FBX parse is what made the
-   walkout flash a placeholder). PackOpening awaits `modelLoaded` before playing,
-   so by the time the figure renders the real model is in hand — no Suspense. */
-let loadedFbx: THREE.Object3D | null = null;
+/* Shared single-flight FBX preload so WalkoutScene and HeroCharacter share ONE
+   download and ONE parsed Object3D (never fetched/parsed twice). */
 export const modelLoaded: Promise<void> = (() => {
   const url = site.card.model?.url;
   if (!url || !/\.fbx(\?|$)/i.test(url)) return Promise.resolve();
-  return new FBXLoader()
-    .loadAsync(url)
-    .then((obj) => {
-      loadedFbx = obj;
-    })
-    .catch(() => {
-      /* fall back to the stylized figure if it can't load */
-    });
+  return loadFbxOnce(url).then(() => undefined);
 })();
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -296,10 +288,9 @@ function WalkoutFigure({ progress }: { progress: React.MutableRefObject<Progress
   if (model?.url) {
     const isFbx = /\.fbx(\?|$)/i.test(model.url);
     if (isFbx) {
-      // The walkout only plays once `modelLoaded` resolves (gated by PackOpening),
-      // so the parsed model is ready here — render it directly, no Suspense flash.
-      return loadedFbx ? (
-        <FbxFigure progress={progress} fbx={loadedFbx} yOffset={model.yOffset} />
+      const fbx = getCachedFbx(model.url);
+      return fbx ? (
+        <FbxFigure progress={progress} fbx={fbx} yOffset={model.yOffset} />
       ) : (
         <Figure progress={progress} />
       );
