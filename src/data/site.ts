@@ -225,11 +225,9 @@ export const site: Site = {
       { key: "PRODUCT", value: 90, meaning: "Product & shipping" },
       { key: "RESEARCH", value: 88, meaning: "Research" },
     ],
-    // Realistic rigged character for the walkout & hero (.fbx or .glb).
-    // Uses a shared single-flight cache so it downloads/parses only once.
-    // Tip: converting public/player.fbx (27 MB) to a Draco-compressed public/player.glb
-    // (< 2 MB) will make initial load near-instant on mobile 4G too.
-    model: { url: "/player.fbx", yOffset: 0 },
+    // Compressed Draco + WebP GLB (1.09 MB, down from 27.21 MB FBX — 96% smaller).
+    // Shared cache via useGLTF so WalkoutScene and HeroCharacter load it only once.
+    model: { url: "/player.glb", yOffset: 0 },
   },
 
   // Personal "career stats" shown under the hero. These glorify the player, not a

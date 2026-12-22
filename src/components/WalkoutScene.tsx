@@ -10,12 +10,14 @@ import CardFallback from "./CardFallback";
 import CanvasBoundary from "./CanvasBoundary";
 import { cue } from "../lib/sound";
 
-/* Shared single-flight FBX preload so WalkoutScene and HeroCharacter share ONE
-   download and ONE parsed Object3D (never fetched/parsed twice). */
+/* Shared preload: uses useGLTF.preload for .glb (fast, Draco/WebP) or single-flight
+   fbxCache for legacy .fbx models. */
 export const modelLoaded: Promise<void> = (() => {
   const url = site.card.model?.url;
-  if (!url || !/\.fbx(\?|$)/i.test(url)) return Promise.resolve();
-  return loadFbxOnce(url).then(() => undefined);
+  if (!url) return Promise.resolve();
+  if (/\.fbx(\?|$)/i.test(url)) return loadFbxOnce(url).then(() => undefined);
+  useGLTF.preload(url);
+  return Promise.resolve();
 })();
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -150,18 +152,39 @@ function GlbFigure({
   const group = useRef<THREE.Group>(null);
   const gltf = useGLTF(url);
 
-  // Clone scene + materials so opacity tweaks don't leak into the cached asset.
-  const model = useMemo(() => {
-    const s = gltf.scene.clone(true);
+  // Clone (skeleton-aware) + normalize height/position so feet sit cleanly on floor.
+  // Collect materials once so useFrame never traverses the scene graph per tick.
+  const { model, materials } = useMemo(() => {
+    const s = SkeletonUtils.clone(gltf.scene) as THREE.Object3D;
+    const box = new THREE.Box3().setFromObject(s);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const fitScale = size.y > 0 ? (2.6 * scale) / size.y : scale;
+    s.scale.setScalar(fitScale);
+    const box2 = new THREE.Box3().setFromObject(s);
+    const center = new THREE.Vector3();
+    box2.getCenter(center);
+    s.position.x -= center.x;
+    s.position.z -= center.z;
+    s.position.y -= box2.min.y;
+    const mats: THREE.Material[] = [];
     s.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
+      m.frustumCulled = false;
       m.castShadow = true;
-      if (Array.isArray(m.material)) m.material = m.material.map((mm) => mm.clone());
-      else if (m.material) m.material = (m.material as THREE.Material).clone();
+      if (Array.isArray(m.material)) {
+        const cloned = m.material.map((mm) => mm.clone());
+        m.material = cloned;
+        mats.push(...cloned);
+      } else if (m.material) {
+        const cloned = (m.material as THREE.Material).clone();
+        m.material = cloned;
+        mats.push(cloned);
+      }
     });
-    return s;
-  }, [gltf.scene]);
+    return { model: s, materials: mats };
+  }, [gltf.scene, scale]);
 
   const { actions, names } = useAnimations(gltf.animations, group);
 
@@ -179,23 +202,21 @@ function GlbFigure({
     if (!g) return;
     const p = progress.current.p;
     const approach = THREE.MathUtils.smoothstep(Math.min(p / 0.6, 1), 0, 1);
-    g.position.z = THREE.MathUtils.lerp(-10, 0.4, approach);
-    g.rotation.y = THREE.MathUtils.lerp(0.25, 0, approach);
+    g.position.z = THREE.MathUtils.lerp(-9, 0.2, approach);
+    g.rotation.y = THREE.MathUtils.lerp(0.2, 0, approach);
 
     const fade = 1 - THREE.MathUtils.smoothstep(Math.max((p - 0.72) / 0.2, 0), 0, 1);
-    model.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh || !m.material) return;
-      const mat = m.material as THREE.Material;
+    for (let i = 0; i < materials.length; i++) {
+      const mat = materials[i];
       mat.transparent = fade < 1;
       mat.opacity = fade;
-    });
+    }
     g.visible = fade > 0.02;
   });
 
   return (
-    <group ref={group} position={[0, yOffset, -10]}>
-      <primitive object={model} scale={scale} />
+    <group ref={group} position={[0, yOffset, -9]}>
+      <primitive object={model} />
     </group>
   );
 }
