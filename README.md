@@ -113,14 +113,15 @@ A **“↻ Replay walkout”** button in the footer re-plays the pack-opening at
 
 ## Organic Resume Pipeline (Overleaf ↔ Portfolio)
 
-The portfolio features an automated organic pipeline:
-- Edit your resume on [Overleaf](https://www.overleaf.com/).
-- Click the **`⚡ Sync to Portfolio`** button (powered by the Tampermonkey script in `scripts/overleaf-sync-userscript.js`).
+The portfolio features an automated organic pipeline linked to the canonical Overleaf project:
+- **Overleaf project:** [Resume_Pipeline (`66918769d8a1557bddb39282`)](https://www.overleaf.com/project/66918769d8a1557bddb39282)
+- Edit `main.tex` in `Resume_Pipeline` (in **Code Editor** mode).
+- Click the **`⚡ Sync to Portfolio`** button (or use the Tampermonkey menu command **⚡ Sync Resume to Portfolio**, powered by `scripts/overleaf-sync-userscript.js` v1.1).
 - The GitHub Action (`.github/workflows/resume-sync.yml`) automatically:
   1. Compiles `resume/main.tex` into `public/resume.pdf`.
-  2. Runs `scripts/sync_resume_context.py` to contextually update `src/data/site.ts`.
+  2. Runs `scripts/sync_resume_context.py` to dynamically sync identity links, education (CGPA/period), publications, experience roles/periods/bullets, projects, and technical skills into `src/data/site.ts` (preserving FUT ratings, badges, and portfolio-only entries).
   3. Verifies zero TypeScript errors with `npm run build`.
-  4. Commits back to `main` $\rightarrow$ Vercel automatically deploys the live portfolio for free!
+  4. Commits back to `main` → Vercel automatically deploys the live portfolio for free!
 
 ## Accessibility & motion
 
