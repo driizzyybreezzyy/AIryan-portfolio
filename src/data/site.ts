@@ -133,27 +133,12 @@ export interface Site {
   card: {
     ovr: number;
     position: string;
-    /** Full role shown as a reveal beat in the walkout, e.g. "AI ENGINEER". */
+    /** Full role subtitle shown in card semantics and metadata. */
     roleBeat: string;
     club: string;
     nation: string;
     nationFlagEmoji: string;
     stats: CardStat[];
-    /**
-     * OPTIONAL — a rigged 3D human model for the walkout. Leave undefined to use
-     * the built-in stylized figure. To get a realistic walking human:
-     *   1. Make a free rigged avatar (e.g. readyplayer.me) or grab a CC0 / Mixamo
-     *      character with a "walk" animation and export it as .glb.
-     *   2. Drop the file in `public/` (e.g. public/player.glb).
-     *   3. Set `model` below to point at it.
-     * If the file is missing or fails to load, the scene falls back to the figure.
-     */
-    model?: {
-      url: string; // e.g. "/player.glb"
-      walkClip?: string; // animation clip name to play (defaults to the first clip)
-      scale?: number; // default 1
-      yOffset?: number; // default 0
-    };
   };
   careerStats: CareerStat[];
   impactStats: ImpactStat[];
@@ -225,9 +210,6 @@ export const site: Site = {
       { key: "PRODUCT", value: 90, meaning: "Product & shipping" },
       { key: "RESEARCH", value: 88, meaning: "Research" },
     ],
-    // Native WebP GLB (1.81 MB, down from 27.21 MB FBX — no Draco WASM CDN fetch).
-    // Shared cache via useGLTF so WalkoutScene and HeroCharacter load it only once.
-    model: { url: "/player.glb", yOffset: 0 },
   },
 
   // Personal "career stats" shown under the hero. These glorify the player, not a

@@ -21,7 +21,7 @@ import CardFallback from "./CardFallback";
 const CARD_W = 620;
 const CARD_H = 868;
 const ASPECT = CARD_W / CARD_H;
-const PLANE_H = 3.5;
+const PLANE_H = 3.92;
 const PLANE_W = PLANE_H * ASPECT;
 
 /* ── Paint the card face onto a 2D canvas ─────────────────────────────────── */
@@ -305,11 +305,17 @@ function CardMesh({ reducedMotion }: { reducedMotion: boolean }) {
 
     const px = state.pointer.x; // -1..1
     const py = state.pointer.y; // -1..1
-    const targetY = px * 0.55;
-    const targetX = -py * 0.4;
+    const idleTime = state.clock.elapsedTime;
+    // Subtle alive breathing tilt when pointer is idle (feels hyper-real on mobile too).
+    const idleY = Math.sin(idleTime * 0.8) * 0.08;
+    const idleX = Math.cos(idleTime * 0.65) * 0.05;
+    const pointerActive = Math.abs(px) > 0.001 || Math.abs(py) > 0.001;
+    const targetY = pointerActive ? px * 0.5 + idleY * 0.35 : idleY;
+    const targetX = pointerActive ? -py * 0.36 + idleX * 0.35 : idleX;
 
-    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, targetY, 0.07);
-    g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, targetX, 0.07);
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, targetY, 0.075);
+    g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, targetX, 0.075);
+    g.position.y = Math.sin(idleTime * 1.15) * 0.045;
 
     if (foilRef.current) {
       foilRef.current.uniforms.uTime.value += delta;

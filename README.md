@@ -4,12 +4,16 @@
 [![Deployment](https://img.shields.io/badge/Live-aryan--portfolio--888.vercel.app-1FB257?logo=vercel)](https://aryan-portfolio-888.vercel.app/)
 
 A football / trading-card themed 3D developer portfolio for **Aryan Bhavsar**,
-Machine Learning Systems Engineer. The hero is a **FUT-style pack-opening walkout**
-that reveals an interactive, holographic **player card** you can tilt to catch a
-foil shine, over an original animated stadium pitch.
+Machine Learning Systems Engineer. Opens **instantly** into an interactive,
+holographic **player card** floating inside a stadium spotlight aura over
+dynamic football grounds (Anfield → Bernabéu → Camp Nou → Allianz → Etihad →
+Signal Iduna Park → Old Trafford).
 
-Built with React 18 + Vite + TypeScript, three.js / @react-three/fiber for the 3D
-card and stadium ambiance, and GSAP for the pack-opening choreography.
+Built with React 18 + Vite + TypeScript, three.js / @react-three/fiber for the
+interactive holographic 3D card, and GSAP for crisp entrance choreography —
+complete with **football pitch click/tap ripples**, a **circular floodlight
+dark ↔ light theme wipe** (View Transitions API), and a **match-clock scroll
+progress bar**.
 
 ## Run
 

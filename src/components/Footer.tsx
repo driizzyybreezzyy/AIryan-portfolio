@@ -1,6 +1,6 @@
 import { site } from "../data/site";
 
-export default function Footer({ onReplay }: { onReplay: () => void }) {
+export default function Footer() {
   return (
     <footer className="footer">
       <div className="container footer__inner">
@@ -17,9 +17,6 @@ export default function Footer({ onReplay }: { onReplay: () => void }) {
               {link.label}
             </a>
           ))}
-          <button type="button" className="footer__replay" onClick={onReplay}>
-            <span aria-hidden="true">↻</span> Replay walkout
-          </button>
         </nav>
       </div>
     </footer>

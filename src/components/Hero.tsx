@@ -8,11 +8,9 @@ import Magnetic from "./Magnetic";
 import ShuffleStat from "./ShuffleStat";
 import { useThrowable } from "../hooks/useThrowable";
 
-// The 3D card pulls in three.js — load it off the critical path, and only when
-// the visitor isn't on reduced-motion and the browser supports WebGL.
+// Load the interactive 3D card off the critical path; CardFallback renders
+// immediately on frame 1 so there is zero empty gap or visual jump.
 const PlayerCard3D = lazy(() => import("./PlayerCard3D"));
-// The live animated player, kept on the hero (lazy — reuses the cached FBX).
-const HeroCharacter = lazy(() => import("./HeroCharacter"));
 
 function hasWebGL() {
   try {
@@ -26,76 +24,56 @@ function hasWebGL() {
   }
 }
 
-/* The hero: name, position, OVR (on the card), one-liner, CTAs and the season
-   stats strip. Hero text staggers in once the pack has opened (`revealed`). */
-export default function Hero({ revealed }: { revealed: boolean }) {
+/* Hero centerpiece: name, position, headline CTAs, career stats, and the
+   holographic 99-rated player card floating inside a stadium spotlight aura.
+   Zero blocking intro overlay — renders sharp and balanced on frame 1. */
+export default function Hero() {
   const scope = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [use3D, setUse3D] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
-  const [charReady, setCharReady] = useState(false);
-  const onCharReady = useRef(() => setCharReady(true)).current;
-  // Card is throwable once the 3D card has mounted (drag to fling, springs back).
+
+  // Card is throwable once mounted (drag to fling, springs back smoothly).
   useThrowable(cardRef, use3D);
-  // On phones the live character is dropped (clarity + one fewer WebGL canvas)
-  // and the card is centred instead of tucked behind him.
-  const [compact, setCompact] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 720px)");
-    const sync = () => setCompact(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setUse3D(!reduced && hasWebGL());
   }, []);
 
-  // Reset charReady when walkout replays so HeroCharacter remounts cleanly afterward.
-  useEffect(() => {
-    if (!revealed) setCharReady(false);
-  }, [revealed]);
+  useLayoutEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from("[data-hero-stagger]", {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        stagger: 0.065,
+        clearProps: "transform,opacity",
+      });
+    }, scope);
+    return () => ctx.revert();
+  }, []);
 
   const openCard = (e?: React.MouseEvent) => {
-    // If the card was dragged (thrown), swallow the click so it doesn't enlarge.
     const el = e?.currentTarget as HTMLElement | undefined;
     if (el?.dataset.dragged) {
       delete el.dataset.dragged;
       return;
     }
+    el?.blur();
     setCardOpen(true);
   };
+
   const onCardKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       setCardOpen(true);
     }
   };
-
-  useEffect(() => {
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    setUse3D(!reduced && hasWebGL());
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!revealed) return;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (reduced) return;
-
-    const ctx = gsap.context(() => {
-      gsap.from("[data-hero-stagger]", {
-        y: 26,
-        opacity: 0,
-        duration: 0.7,
-        ease: "power3.out",
-        stagger: 0.08,
-        clearProps: "transform,opacity",
-      });
-    }, scope);
-    return () => ctx.revert();
-  }, [revealed]);
 
   return (
     <section className="hero section" id="top" ref={scope}>
@@ -156,39 +134,38 @@ export default function Hero({ revealed }: { revealed: boolean }) {
         </div>
 
         <div className="hero__stage" data-hero-stagger>
+          {/* Hyper-realistic CSS stadium spotlight aura & pitch center-circle */}
+          <div className="hero__aura" aria-hidden="true">
+            <span className="hero__aura-beam hero__aura-beam--left" />
+            <span className="hero__aura-beam hero__aura-beam--right" />
+            <span className="hero__aura-ring hero__aura-ring--outer" />
+            <span className="hero__aura-ring hero__aura-ring--inner" />
+            <span className="hero__aura-glow" />
+          </div>
+
           {use3D ? (
-            <>
-              {/* Only mount the live hero character AFTER the walkout closes, so we never
-                  stack 3 simultaneous WebGL contexts during the walkout (fixes blank/lost
-                  canvas after Replay on both desktop and mobile). */}
-              {!compact && revealed && (
-                <Suspense fallback={null}>
-                  <HeroCharacter ready={charReady} onReady={onCharReady} />
+            <div
+              className="hero__card hero__card--hero"
+              ref={cardRef}
+              role="button"
+              tabIndex={0}
+              aria-label="Enlarge player card"
+              title="Click to enlarge · drag to fling"
+              onClick={openCard}
+              onKeyDown={onCardKey}
+            >
+              <CanvasBoundary fallback={<CardFallback />}>
+                <Suspense fallback={<CardFallback />}>
+                  <PlayerCard3D />
                 </Suspense>
-              )}
-              <div
-                className={compact || !charReady ? "hero__card hero__card--center" : "hero__card"}
-                ref={cardRef}
-                role="button"
-                tabIndex={0}
-                aria-label="Enlarge player card"
-                title="Click to enlarge · drag to fling"
-                onClick={openCard}
-                onKeyDown={onCardKey}
-              >
-                <CanvasBoundary fallback={<CardFallback />}>
-                  <Suspense fallback={<CardFallback />}>
-                    {revealed ? <PlayerCard3D /> : <CardFallback />}
-                  </Suspense>
-                </CanvasBoundary>
-                <span className="hero__card-hint" aria-hidden="true">
-                  ⤢ Click to enlarge
-                </span>
-              </div>
-            </>
+              </CanvasBoundary>
+              <span className="hero__card-hint" aria-hidden="true">
+                ⤢ Click to enlarge · Drag to fling
+              </span>
+            </div>
           ) : (
             <div
-              className="hero__cardbtn"
+              className="hero__card hero__card--hero"
               role="button"
               tabIndex={0}
               aria-label="Enlarge player card"
@@ -199,6 +176,8 @@ export default function Hero({ revealed }: { revealed: boolean }) {
               <CardFallback />
             </div>
           )}
+
+          <span className="hero__card-shadow" aria-hidden="true" />
         </div>
       </div>
 
