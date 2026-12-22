@@ -1,25 +1,30 @@
-import { Suspense, lazy, useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import CardFallback from "./CardFallback";
-import CanvasBoundary from "./CanvasBoundary";
+import {
+  CARD_FINISHES,
+  CARD_FINISH_ORDER,
+  type CardFinishId,
+} from "../data/cardFinishes";
+import { site } from "../data/site";
+import FutCard from "./FutCard";
+import StatRadar from "./StatRadar";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Click-to-enlarge card lightbox.
-
-   Tapping the hero card opens this overlay with a big, fully-interactive version
-   of the same holographic 3D card (move the mouse to tilt / catch the foil).
-   Falls back to the styled DOM card where WebGL/motion is unavailable. Closes on
-   Esc, backdrop click, or the close button; locks scroll and restores focus.
+   Click-to-inspect FUT card modal.
+   Displays the enlarged interactive shield card alongside a live hexagonal
+   attribute radar and rarity finish switcher. Closes on Esc or backdrop click.
    ──────────────────────────────────────────────────────────────────────────── */
-
-const PlayerCard3D = lazy(() => import("./PlayerCard3D"));
 
 export default function CardModal({
   open,
   onClose,
+  finish = "special",
+  onFinishChange,
 }: {
   open: boolean;
   onClose: () => void;
+  finish?: CardFinishId;
+  onFinishChange?: (next: CardFinishId) => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -43,13 +48,14 @@ export default function CardModal({
   }, [open, onClose]);
 
   if (!open) return null;
+  const f = CARD_FINISHES[finish];
 
   return createPortal(
     <div
       className="cardmodal"
       role="dialog"
       aria-modal="true"
-      aria-label="AIryan FC player card, enlarged"
+      aria-label="AIryan FC player card inspection"
       onClick={onClose}
     >
       <button
@@ -62,15 +68,45 @@ export default function CardModal({
         ×
       </button>
 
-      <div className="cardmodal__card" onClick={(e) => e.stopPropagation()}>
-        <CanvasBoundary fallback={<CardFallback />}>
-          <Suspense fallback={<CardFallback />}>
-            <PlayerCard3D />
-          </Suspense>
-        </CanvasBoundary>
-      </div>
+      <div className="cardmodal__layout" onClick={(e) => e.stopPropagation()}>
+        <div className="cardmodal__card">
+          <FutCard finish={finish} />
+        </div>
 
-      <p className="cardmodal__hint">Move your mouse to tilt · Esc to close</p>
+        <aside className="cardmodal__panel">
+          <p className="eyebrow">{f.tier}</p>
+          <h3 className="cardmodal__name">{site.identity.name}</h3>
+          <p className="cardmodal__role">
+            {site.card.position} · {site.identity.role}
+          </p>
+
+          <StatRadar compact />
+
+          {onFinishChange && (
+            <div className="finish-bar finish-bar--modal" role="group" aria-label="Card finish">
+              {CARD_FINISH_ORDER.map((id) => {
+                const item = CARD_FINISHES[id];
+                const active = id === finish;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={active ? "finish-pill finish-pill--on" : "finish-pill"}
+                    aria-pressed={active}
+                    onClick={() => onFinishChange(id)}
+                    style={{ "--pill-dot": item.borderLight } as CSSProperties}
+                  >
+                    <span className="finish-pill__dot" aria-hidden="true" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="cardmodal__hint">Move pointer to tilt · Click wedge to inspect · Esc to close</p>
+        </aside>
+      </div>
     </div>,
     document.body
   );

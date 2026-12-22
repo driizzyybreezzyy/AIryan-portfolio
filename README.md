@@ -9,11 +9,12 @@ holographic **player card** floating inside a stadium spotlight aura over
 dynamic football grounds (Anfield → Bernabéu → Camp Nou → Allianz → Etihad →
 Signal Iduna Park → Old Trafford).
 
-Built with React 18 + Vite + TypeScript, three.js / @react-three/fiber for the
-interactive holographic 3D card, and GSAP for crisp entrance choreography —
-complete with **football pitch click/tap ripples**, a **circular floodlight
-dark ↔ light theme wipe** (View Transitions API), and a **match-clock scroll
-progress bar**.
+Built with React 18 + Vite + TypeScript and GSAP — featuring a **zero-WebGL,
+Retina-sharp tapered FUT shield card** with 4 switchable finishes (`Special`,
+`Gold`, `Icon`, `TOTY`) and an **interactive 6-axis FIFA attribute radar chart**
+(design inspired by MIT-licensed [younesfdj/gitfut](https://github.com/younesfdj/gitfut)),
+plus **football pitch click/tap ripples**, a **circular floodlight dark ↔ light
+theme wipe** (View Transitions API), and a **match-clock scroll progress bar**.
 
 ## Run
 

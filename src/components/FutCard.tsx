@@ -1,0 +1,228 @@
+import { useId, useRef, type CSSProperties } from "react";
+import { site } from "../data/site";
+import { CARD_FINISHES, type CardFinishId } from "../data/cardFinishes";
+import PlayerAvatar from "./PlayerAvatar";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   FutCard — sleek tapered FUT shield card inspired by MIT-licensed
+   younesfdj/gitfut (PlayerCard + TiltCard).
+
+   Pure SVG + CSS Container Queries (cqw) — ZERO WebGL context needed:
+   - Razor-sharp Retina typography at every size and DPR.
+   - Feathered portrait mask so your photo melts organically into the shield.
+   - Imperative 3D perspective tilt + pointer-tracked specular glass streak
+     (no React re-render per mousemove).
+   - 4 switchable card finishes: Special, Gold, Icon, TOTY.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+// Iconic tapered FUT shield outline in 540×820 coordinate space (original vector path).
+const SHIELD_PATH =
+  "M270 16 " +
+  "C338 56 420 72 486 78 " +
+  "C504 80 516 94 516 112 " +
+  "L512 496 " +
+  "C510 618 456 692 346 756 " +
+  "C308 778 282 796 270 806 " +
+  "C258 796 232 778 194 756 " +
+  "C84 692 30 618 28 496 " +
+  "L24 112 " +
+  "C24 94 36 80 54 78 " +
+  "C120 72 202 56 270 16 Z";
+
+const INNER_SHIELD_PATH =
+  "M270 30 " +
+  "C333 67 410 82 474 88 " +
+  "C489 90 500 102 500 118 " +
+  "L496 494 " +
+  "C494 608 444 678 338 740 " +
+  "C302 761 281 776 270 786 " +
+  "C259 776 238 761 202 740 " +
+  "C96 678 46 608 44 494 " +
+  "L40 118 " +
+  "C40 102 51 90 66 88 " +
+  "C130 82 207 67 270 30 Z";
+
+const pad2 = (n: number) => String(Math.round(n)).padStart(2, "0");
+
+export default function FutCard({
+  finish = "special",
+  interactive = true,
+  className = "",
+}: {
+  finish?: CardFinishId;
+  interactive?: boolean;
+  className?: string;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const t = CARD_FINISHES[finish];
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!interactive || e.pointerType === "touch") return;
+    const el = tiltRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    const rx = ((0.5 - py) * 14).toFixed(1);
+    const ry = ((px - 0.5) * 16).toFixed(1);
+    el.style.transform = `perspective(950px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(8px)`;
+    el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+  };
+
+  const onLeave = () => {
+    const el = tiltRef.current;
+    if (!el) return;
+    el.style.transform = "";
+    el.style.setProperty("--mx", "50%");
+    el.style.setProperty("--my", "35%");
+  };
+
+  const vars = {
+    "--fut-ink": t.ink,
+    "--fut-ink-soft": t.inkSoft,
+    "--fut-rule": t.rule,
+    "--fut-glow": t.glow,
+    "--fut-sheen": t.sheen,
+    "--fut-accent": t.accent,
+  } as CSSProperties;
+
+  const stats = site.card.stats;
+  const leftStats = stats.slice(0, 3);
+  const rightStats = stats.slice(3, 6);
+
+  return (
+    <div
+      ref={tiltRef}
+      className={`futcard futcard--${finish} ${interactive ? "futcard--tilt" : ""} ${className}`}
+      style={vars}
+      role="img"
+      aria-label={`${site.identity.name} AIryan FC ${t.label} card, overall ${site.card.ovr}, position ${site.card.position}`}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+    >
+      {/* Clipped shield shell */}
+      <svg className="futcard__svg" viewBox="0 0 540 820" aria-hidden="true">
+        <defs>
+          <clipPath id={`clip-${uid}`}>
+            <path d={SHIELD_PATH} />
+          </clipPath>
+          <linearGradient id={`bg-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={t.bgStart} />
+            <stop offset="52%" stopColor={t.bgMid} />
+            <stop offset="100%" stopColor={t.bgEnd} />
+          </linearGradient>
+          <linearGradient id={`brd-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={t.borderLight} />
+            <stop offset="48%" stopColor={t.accent} />
+            <stop offset="100%" stopColor={t.borderDeep} />
+          </linearGradient>
+          <radialGradient id={`spot-${uid}`} cx="62%" cy="28%" r="58%">
+            <stop offset="0%" stopColor={t.accent} stopOpacity={t.lightSurface ? "0.28" : "0.34"} />
+            <stop offset="100%" stopColor={t.bgEnd} stopOpacity="0" />
+          </radialGradient>
+          {/* Subtle architectural diagonal stripe texture */}
+          <pattern id={`pat-${uid}`} width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+            <rect width="1.5" height="28" fill={t.lightSurface ? "#000000" : "#ffffff"} opacity="0.045" />
+          </pattern>
+        </defs>
+
+        {/* Base metallic fill + subtle geometric texture */}
+        <path d={SHIELD_PATH} fill={`url(#bg-${uid})`} />
+        <path d={SHIELD_PATH} fill={`url(#pat-${uid})`} />
+        <path d={SHIELD_PATH} fill={`url(#spot-${uid})`} />
+
+        {/* Subtle geometric sunburst rays behind portrait */}
+        <g clipPath={`url(#clip-${uid})`} opacity={t.lightSurface ? "0.14" : "0.18"}>
+          <polygon points="270,180 60,0 180,0" fill={t.borderLight} />
+          <polygon points="270,180 360,0 480,0" fill={t.borderLight} />
+          <polygon points="270,180 540,120 540,260" fill={t.accent} />
+          <polygon points="270,180 0,140 0,280" fill={t.accent} />
+        </g>
+
+        {/* Outer bevel & fine inner hairline */}
+        <path
+          d={SHIELD_PATH}
+          fill="none"
+          stroke={`url(#brd-${uid})`}
+          strokeWidth="12"
+        />
+        <path
+          d={INNER_SHIELD_PATH}
+          fill="none"
+          stroke={t.rule}
+          strokeWidth="2"
+        />
+
+        {/* Top center crest diamond */}
+        <polygon
+          points="270,22 282,36 270,50 258,36"
+          fill={`url(#brd-${uid})`}
+          opacity="0.9"
+        />
+      </svg>
+
+      {/* Clipped HTML content overlay (uses cqw so it scales razor-sharp) */}
+      <div className="futcard__body">
+        {/* Top-left rating + position + flag (GitFut proportions) */}
+        <div className="futcard__meta">
+          <span className="futcard__ovr">{pad2(site.card.ovr)}</span>
+          <span className="futcard__pos">{site.card.position}</span>
+          <span className="futcard__rule futcard__rule--short" aria-hidden="true" />
+          <span className="futcard__flag" aria-label={site.card.nation}>
+            <i style={{ background: "#FF9933" }} />
+            <i style={{ background: "#FFFFFF" }} />
+            <i style={{ background: "#138808" }} />
+            <span className="futcard__chakra" aria-hidden="true" />
+          </span>
+          <span className="futcard__rule futcard__rule--short" aria-hidden="true" />
+          <span className="futcard__crest" aria-hidden="true">AI</span>
+        </div>
+
+        {/* Feathered real portrait blending seamlessly into the shield */}
+        <div className="futcard__photo">
+          <PlayerAvatar className="futcard__img" />
+        </div>
+
+        {/* Bottom rarity pill */}
+        <span className="futcard__tier">{t.tier}</span>
+
+        {/* Player name + hairline rule */}
+        <div className="futcard__name">{site.identity.name.toUpperCase()}</div>
+        <span className="futcard__rule futcard__rule--wide" aria-hidden="true" />
+
+        {/* 2-column × 3-row classic FUT attributes */}
+        <div className="futcard__stats">
+          <div className="futcard__col">
+            {leftStats.map((s) => (
+              <div className="futcard__stat" key={s.key}>
+                <b>{pad2(s.value)}</b>
+                <span>{s.key}</span>
+              </div>
+            ))}
+          </div>
+          <span className="futcard__vrule" aria-hidden="true" />
+          <div className="futcard__col">
+            {rightStats.map((s) => (
+              <div className="futcard__stat" key={s.key}>
+                <b>{pad2(s.value)}</b>
+                <span>{s.key}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <span className="futcard__rule futcard__rule--tiny" aria-hidden="true" />
+        <div className="futcard__club">
+          {site.card.club.toUpperCase()} · {site.card.nation.toUpperCase()}
+        </div>
+
+        {/* Holographic specular foil sweep riding the pointer */}
+        <div className="futcard__glare" aria-hidden="true" />
+        {/* Subtle breathing sheen so card feels alive even when idle */}
+        <div className="futcard__shimmer" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}

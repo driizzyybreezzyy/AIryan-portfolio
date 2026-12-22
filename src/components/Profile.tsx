@@ -2,6 +2,7 @@ import { site } from "../data/site";
 import { accentStyle } from "../data/grounds";
 import { useReveal } from "../hooks/useReveal";
 import CountUp from "./CountUp";
+import StatRadar from "./StatRadar";
 
 export default function Profile() {
   const ref = useReveal<HTMLDivElement>();
@@ -11,7 +12,7 @@ export default function Profile() {
       <div className="container reveal" ref={ref}>
         <p className="eyebrow">Scouting Report</p>
         <div className="profile__grid">
-          {/* Left column: title + compact production-impact figures (no separate band). */}
+          {/* Left column: title + compact production-impact figures + interactive radar. */}
           <div className="profile__lead">
             <h2 className="section__title">
               From prototype <span className="hl">to production.</span>
@@ -27,6 +28,7 @@ export default function Profile() {
                 </div>
               ))}
             </div>
+            <StatRadar />
           </div>
 
           <div className="profile__body profile__text">

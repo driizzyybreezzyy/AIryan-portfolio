@@ -1,45 +1,40 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import { site } from "../data/site";
-import CardFallback from "./CardFallback";
-import CanvasBoundary from "./CanvasBoundary";
+import {
+  CARD_FINISHES,
+  CARD_FINISH_ORDER,
+  FINISH_STORAGE_KEY,
+  loadSavedFinish,
+  type CardFinishId,
+} from "../data/cardFinishes";
+import FutCard from "./FutCard";
 import CardModal from "./CardModal";
 import Magnetic from "./Magnetic";
 import ShuffleStat from "./ShuffleStat";
 import { useThrowable } from "../hooks/useThrowable";
 
-// Load the interactive 3D card off the critical path; CardFallback renders
-// immediately on frame 1 so there is zero empty gap or visual jump.
-const PlayerCard3D = lazy(() => import("./PlayerCard3D"));
-
-function hasWebGL() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (c.getContext("webgl") || c.getContext("experimental-webgl"))
-    );
-  } catch {
-    return false;
-  }
-}
-
 /* Hero centerpiece: name, position, headline CTAs, career stats, and the
-   holographic 99-rated player card floating inside a stadium spotlight aura.
-   Zero blocking intro overlay — renders sharp and balanced on frame 1. */
+   GitFut-inspired tapered FUT shield card inside a live stadium spotlight aura.
+   ZERO WebGL context overhead — razor-sharp Retina text and locked 60–120fps on
+   every phone and laptop from millisecond 0. */
 export default function Hero() {
   const scope = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const [use3D, setUse3D] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [finish, setFinish] = useState<CardFinishId>(() => loadSavedFinish());
 
-  // Card is throwable once mounted (drag to fling, springs back smoothly).
-  useThrowable(cardRef, use3D);
+  // Card is throwable (drag to fling, springs right back).
+  useThrowable(cardRef, true);
 
-  useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setUse3D(!reduced && hasWebGL());
-  }, []);
+  const selectFinish = (next: CardFinishId) => {
+    setFinish(next);
+    try {
+      localStorage.setItem(FINISH_STORAGE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  };
 
   useLayoutEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -74,6 +69,12 @@ export default function Hero() {
       setCardOpen(true);
     }
   };
+
+  const finishTheme = CARD_FINISHES[finish];
+  const auraStyle = {
+    "--aura-color": finishTheme.accent,
+    "--aura-glow": finishTheme.glow,
+  } as CSSProperties;
 
   return (
     <section className="hero section" id="top" ref={scope}>
@@ -133,8 +134,8 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="hero__stage" data-hero-stagger>
-          {/* Hyper-realistic CSS stadium spotlight aura & pitch center-circle */}
+        <div className="hero__stage" data-hero-stagger style={auraStyle}>
+          {/* Stadium spotlight aura & pitch center-circle, tinted to active card finish */}
           <div className="hero__aura" aria-hidden="true">
             <span className="hero__aura-beam hero__aura-beam--left" />
             <span className="hero__aura-beam hero__aura-beam--right" />
@@ -143,45 +144,53 @@ export default function Hero() {
             <span className="hero__aura-glow" />
           </div>
 
-          {use3D ? (
-            <div
-              className="hero__card hero__card--hero"
-              ref={cardRef}
-              role="button"
-              tabIndex={0}
-              aria-label="Enlarge player card"
-              title="Click to enlarge · drag to fling"
-              onClick={openCard}
-              onKeyDown={onCardKey}
-            >
-              <CanvasBoundary fallback={<CardFallback />}>
-                <Suspense fallback={<CardFallback />}>
-                  <PlayerCard3D />
-                </Suspense>
-              </CanvasBoundary>
-              <span className="hero__card-hint" aria-hidden="true">
-                ⤢ Click to enlarge · Drag to fling
-              </span>
-            </div>
-          ) : (
-            <div
-              className="hero__card hero__card--hero"
-              role="button"
-              tabIndex={0}
-              aria-label="Enlarge player card"
-              title="Click to enlarge"
-              onClick={openCard}
-              onKeyDown={onCardKey}
-            >
-              <CardFallback />
-            </div>
-          )}
+          <div
+            className="hero__card hero__card--hero"
+            ref={cardRef}
+            role="button"
+            tabIndex={0}
+            aria-label={`Inspect enlarged ${finishTheme.label} player card`}
+            title="Click to inspect · drag to fling"
+            onClick={openCard}
+            onKeyDown={onCardKey}
+          >
+            <FutCard finish={finish} />
+            <span className="hero__card-hint" aria-hidden="true">
+              ⤢ Click to inspect · Drag to fling
+            </span>
+          </div>
 
           <span className="hero__card-shadow" aria-hidden="true" />
+
+          {/* Interactive card finish selector (Special / Gold / Icon / TOTY) */}
+          <div className="finish-bar" role="group" aria-label="Card finish">
+            {CARD_FINISH_ORDER.map((id) => {
+              const f = CARD_FINISHES[id];
+              const active = id === finish;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={active ? "finish-pill finish-pill--on" : "finish-pill"}
+                  aria-pressed={active}
+                  onClick={() => selectFinish(id)}
+                  style={{ "--pill-dot": f.borderLight } as CSSProperties}
+                >
+                  <span className="finish-pill__dot" aria-hidden="true" />
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <CardModal open={cardOpen} onClose={() => setCardOpen(false)} />
+      <CardModal
+        open={cardOpen}
+        onClose={() => setCardOpen(false)}
+        finish={finish}
+        onFinishChange={selectFinish}
+      />
     </section>
   );
 }
