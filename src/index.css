@@ -2967,3 +2967,30 @@ button {
     display: none;
   }
 }
+
+/* ── Mobile / touch scroll performance ───────────────────────────────────────
+   Disable expensive full-screen blend/blur/drift layers on phones so scrolling
+   stays locked to 60–120fps without GPU readback stalls. */
+@media (max-width: 720px), (pointer: coarse) {
+  .grain {
+    display: none;
+  }
+  .stadiumbg__wash--drift {
+    animation: none;
+  }
+  .stadiumbg__wash {
+    mix-blend-mode: normal;
+    opacity: 0.45;
+  }
+  .stadiumbg__plane {
+    will-change: auto;
+  }
+  .nav,
+  .nav__links,
+  .card,
+  .match,
+  .stadium-label {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

@@ -41,18 +41,27 @@ export default function InteractiveBackground() {
     const ctx = ctxN;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const GAP = 46; // grid spacing
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.5);
+    const GAP = coarse ? 60 : 46; // sparser grid on mobile for fast paint
     const R = 150; // cursor influence radius
     const MAG = 11; // max displacement
 
     let W = 0;
     let H = 0;
     let dots: Dot[] = [];
+    let sectionCenters: { center: number; color: { r: number; g: number; b: number } }[] = [];
     const ptr = { x: -9999, y: -9999, has: false };
     const par = { x: 0, y: 0, tx: 0, ty: 0 };
     let cur = { r: 233, g: 196, b: 106 };
 
+    function measureSections() {
+      sectionCenters = GROUNDS.map((g) => {
+        const el = document.getElementById(g.id);
+        const center = el ? el.offsetTop + el.offsetHeight / 2 : 0;
+        return { center, color: toRgb(g.color) };
+      }).filter((s) => s.center > 0);
+    }
     function build() {
       dots = [];
       for (let y = GAP / 2; y < H; y += GAP) {
@@ -70,22 +79,22 @@ export default function InteractiveBackground() {
       canvas.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       build();
+      measureSections();
     }
     function activeColor() {
+      if (sectionCenters.length === 0) measureSections();
+      if (sectionCenters.length === 0) return toRgb(GROUNDS[0].color);
       const mid = window.scrollY + H / 2;
-      let best = GROUNDS[0];
-      let bd = Infinity;
-      for (const g of GROUNDS) {
-        const el = document.getElementById(g.id);
-        if (!el) continue;
-        const c = el.offsetTop + el.offsetHeight / 2;
-        const d = Math.abs(c - mid);
+      let best = sectionCenters[0];
+      let bd = Math.abs(best.center - mid);
+      for (let i = 1; i < sectionCenters.length; i++) {
+        const d = Math.abs(sectionCenters[i].center - mid);
         if (d < bd) {
           bd = d;
-          best = g;
+          best = sectionCenters[i];
         }
       }
-      return toRgb(best.color);
+      return best.color;
     }
 
     function draw(animate: boolean) {
@@ -141,7 +150,9 @@ export default function InteractiveBackground() {
 
     resize();
 
-    if (reduced) {
+    // On reduced-motion or touch/mobile devices, render a crisp static dot-field
+    // instead of running a continuous 60fps canvas loop (major scroll perf win).
+    if (reduced || coarse) {
       cur = activeColor();
       draw(false);
       const onResize = () => {

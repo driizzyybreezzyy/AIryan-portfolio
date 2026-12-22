@@ -31,32 +31,43 @@ function useActiveSection(): number {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     let raf = 0;
-    const update = () => {
-      const mid = window.scrollY + window.innerHeight / 2;
-      let best = 0;
-      let bestDist = Infinity;
-      GROUNDS.forEach((g, i) => {
+    let centers: { idx: number; center: number }[] = [];
+    const measure = () => {
+      centers = GROUNDS.map((g, i) => {
         const el = document.getElementById(g.id);
-        if (!el) return;
-        const center = el.offsetTop + el.offsetHeight / 2;
-        const d = Math.abs(center - mid);
+        return el ? { idx: i, center: el.offsetTop + el.offsetHeight / 2 } : null;
+      }).filter((v): v is { idx: number; center: number } => v !== null);
+    };
+    const update = () => {
+      if (centers.length === 0) measure();
+      if (centers.length === 0) return;
+      const mid = window.scrollY + window.innerHeight / 2;
+      let best = centers[0].idx;
+      let bestDist = Math.abs(centers[0].center - mid);
+      for (let i = 1; i < centers.length; i++) {
+        const d = Math.abs(centers[i].center - mid);
         if (d < bestDist) {
           bestDist = d;
-          best = i;
+          best = centers[i].idx;
         }
-      });
-      setIndex(best);
+      }
+      setIndex((prev) => (prev === best ? prev : best));
     };
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(update);
     };
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    measure();
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -70,11 +81,14 @@ export default function StadiumBackground() {
   const [reduced] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+  const [coarse] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+  );
   const current = GROUNDS[Math.min(active, GROUNDS.length - 1)];
 
-  // Scroll + cursor parallax (skipped under reduced motion).
+  // Scroll + cursor parallax (skipped under reduced motion or touch/mobile devices).
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || coarse) return;
     let px = 0;
     let py = 0;
     let tx = 0;
@@ -96,13 +110,13 @@ export default function StadiumBackground() {
       }
       raf = requestAnimationFrame(loop);
     };
-    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointermove", onMove, { passive: true });
     loop();
     return () => {
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(raf);
     };
-  }, [reduced]);
+  }, [reduced, coarse]);
 
   return (
     <div className="stadiumbg" aria-hidden="true">
