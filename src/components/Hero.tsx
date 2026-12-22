@@ -54,40 +54,52 @@ export default function Hero() {
     if (reduced) return;
 
     const ctx = gsap.context(() => {
+      // Stagger entrance ONLY on hero copy elements (never on .hero__stage, so
+      // ScrollTrigger never captures opacity: 0 on the FUT card!).
       gsap.from("[data-hero-stagger]", {
-        y: 26,
+        y: 24,
         opacity: 0,
-        duration: 0.65,
+        duration: 0.62,
         ease: "power3.out",
-        stagger: 0.065,
+        stagger: 0.06,
         clearProps: "transform,opacity",
       });
 
-      // Clean Apple-style scroll zoom-out + fade (no awkward sideways card tilt).
-      gsap.to(".hero__copy", {
-        y: -48,
-        opacity: 0.22,
-        scale: 0.96,
-        ease: "none",
-        scrollTrigger: {
-          trigger: scope.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.5,
-        },
-      });
-      gsap.to(".hero__stage", {
-        y: -28,
-        scale: 0.93,
-        opacity: 0.35,
-        ease: "none",
-        scrollTrigger: {
-          trigger: scope.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.5,
-        },
-      });
+      // Clean scroll zoom-out using explicit fromTo (start ALWAYS opacity: 1).
+      gsap.fromTo(
+        ".hero__copy",
+        { y: 0, scale: 1, opacity: 1 },
+        {
+          y: -44,
+          scale: 0.96,
+          opacity: 0.3,
+          ease: "none",
+          immediateRender: false,
+          scrollTrigger: {
+            trigger: scope.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.45,
+          },
+        }
+      );
+      gsap.fromTo(
+        ".hero__stage",
+        { y: 0, scale: 1, opacity: 1 },
+        {
+          y: -24,
+          scale: 0.94,
+          opacity: 0.85,
+          ease: "none",
+          immediateRender: false,
+          scrollTrigger: {
+            trigger: scope.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.45,
+          },
+        }
+      );
     }, scope);
     return () => ctx.revert();
   }, []);
@@ -228,7 +240,7 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="hero__stage" data-hero-stagger style={auraStyle}>
+        <div className="hero__stage" style={auraStyle}>
           {/* Glorious finish-reactive stadium halo, dial arcs & rising sparks */}
           <div className="hero__aura" aria-hidden="true">
             <span className="hero__aura-beam hero__aura-beam--left" />

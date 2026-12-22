@@ -11,21 +11,21 @@ gsap.registerPlugin(ScrollTrigger);
    ──────────────────────────────────────────────────────────────────────────── */
 
 const ROW_A = [
-  "PRODUCTION AI",
-  "50K+ DOCS / DAY",
-  "15× FASTER PIPELINE",
-  "90%+ ACCURACY",
-  "ZERO INFERENCE COST",
-  "2 PUBLISHED PAPERS",
+  "AIMAGINIST",
+  "BUILD · BREAK · LEARN",
+  "U-17 NATIONAL FOOTBALL",
+  "SATELLITES @ ISRO",
+  "SUBSTANCE OVER BUZZWORDS",
+  "CURIOUS BY DEFAULT",
 ];
 
 const ROW_B = [
   "PROBLEM SOLVING",
   "SYSTEMS THINKING",
-  "PRODUCT IMPACT",
-  "STAR PERFORMER",
-  "END-TO-END OWNERSHIP",
-  "AIRYAN FC · 2026",
+  "PRODUCT INSTINCT",
+  "2 PUBLISHED PAPERS",
+  "TEAM PLAYER",
+  "ALWAYS GAME TO BUILD",
 ];
 
 export default function PitchTicker() {

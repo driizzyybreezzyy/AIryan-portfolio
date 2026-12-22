@@ -18,21 +18,21 @@ const frameUrl = (n: number) =>
 const BEATS = [
   {
     at: 0,
-    eyebrow: "01 · THE CREST",
-    title: "Built to ship.",
-    body: "Obsidian, Championship Gold & Emerald — crafted end to end.",
+    eyebrow: "01 · THE BUILDER",
+    title: "AImaginist.",
+    body: "Curious by default — experimenting with AI, learning in the open, and enjoying the craft.",
   },
   {
     at: 0.34,
-    eyebrow: "02 · THE EDGE",
-    title: "Systems over buzzwords.",
-    body: "First-principles problem solving, architecture, and product instinct.",
+    eyebrow: "02 · THE MINDSET",
+    title: "Systems over hype.",
+    body: "First-principles problem solving, clear product instinct, and a habit of finishing what I start.",
   },
   {
     at: 0.66,
-    eyebrow: "03 · THE RATING",
-    title: "96 OVR · AI ENG",
-    body: "50K+ docs/day in production · 90%+ accuracy · Zero inference cost.",
+    eyebrow: "03 · OFF THE PITCH",
+    title: "Athlete. Researcher. Maker.",
+    body: "Gujarat U-17 football & athletics · Former ISRO intern · 2 published papers · Always up for a good match.",
   },
 ];
 
